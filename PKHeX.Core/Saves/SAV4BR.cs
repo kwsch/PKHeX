@@ -477,14 +477,23 @@ public sealed class SAV4BR : SaveFile, IBoxDetailName
         pk.RefreshChecksum();
     }
 
-    protected override void SetPartyValues(PKM pk, bool isParty)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
-        if (pk is not BK4 bk4)
-            return;
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty)
+            changes |= HealPPForBox(pk);
 
-        // Update sanity flags to the correct state
-        bk4.IsDecryptedStateBox = true;
-        bk4.IsDecryptedStateParty = isParty;
+        if (pk is BK4 bk4)
+        {
+            // Update sanity flags to the correct state for Battle Revolution storage.
+            if (!bk4.IsDecryptedStateBox || bk4.IsDecryptedStateParty != isParty)
+            {
+                bk4.IsDecryptedStateBox = true;
+                bk4.IsDecryptedStateParty = isParty;
+                changes |= EntityWriteChanges.SlotFormatAdjusted;
+            }
+        }
+        return changes;
     }
 
     /// <summary>

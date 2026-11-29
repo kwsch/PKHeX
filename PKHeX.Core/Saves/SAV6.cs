@@ -75,30 +75,36 @@ public abstract class SAV6 : SAV_BEEF, ITrainerStatRecord, ISaveBlock6Core, IReg
 
     public override int GetBoxOffset(int box) => Box + (SIZE_STORED * box * 30);
 
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty && pk.Form != 0)
+        {
+            switch (pk.Species)
+            {
+                case (int)Species.Furfrou:
+                    pk.Form = 0;
+                    changes |= EntityWriteChanges.FormOrMoodReset;
+                    break;
+                case (int)Species.Hoopa:
+                {
+                    pk.Form = 0;
+                    var hsf = pk.GetMoveIndex((int)Move.HyperspaceFury);
+                    if (hsf != -1)
+                        pk.SetMove(hsf, (int)Move.HyperspaceHole);
+                    changes |= EntityWriteChanges.FormOrMoodReset;
+                    break;
+                }
+            }
+        }
+        return changes;
+    }
+
     protected override void SetPKM(PKM pk, bool isParty = false)
     {
         PK6 pk6 = (PK6)pk;
         // Apply to this Save File
         pk6.UpdateHandler(this);
-
-        if (!isParty && pk.Form != 0)
-        {
-            switch (pk.Species)
-            {
-                case (int) Species.Furfrou:
-                    pk.Form = 0;
-                    break;
-                case (int) Species.Hoopa:
-                {
-                    pk.Form = 0;
-                    var hsf = pk.GetMoveIndex((int) Move.HyperspaceFury);
-                    if (hsf != -1)
-                        pk.SetMove(hsf, (int) Move.HyperspaceHole);
-                    break;
-                }
-            }
-        }
-
         pk.RefreshChecksum();
     }
 

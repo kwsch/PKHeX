@@ -31,6 +31,16 @@ public sealed record SlotChangelog(SaveFile Parent)
     }
 
     /// <summary>
+    /// Begins tracking a swap between <paramref name="source"/> and <paramref name="dest"/> as a single undo/redo entry.
+    /// Uses a specialized swap reversion when supported by the slot type (e.g. self-inverse box swap preserving slot pointers).
+    /// </summary>
+    public Change BeginSwap(ISlotInfo source, ISlotInfo dest)
+    {
+        var reversion = source.CreateSwapReversion(Parent, dest) ?? CreateReversion([source, dest], Parent);
+        return new Change(this, reversion);
+    }
+
+    /// <summary>
     /// Undoes the most recent committed change.
     /// </summary>
     /// <returns>The slots affected by the change.</returns>
@@ -97,11 +107,7 @@ public sealed record SlotChangelog(SaveFile Parent)
         };
     }
 
-    private static ISlotReversion CreateReversion(ISlotInfo info, SaveFile parent) => info switch
-    {
-        SlotInfoParty party => new PartySlotReversion(party, parent),
-        _ => new SlotSlotReversion(info, parent),
-    };
+    private static ISlotReversion CreateReversion(ISlotInfo info, SaveFile parent) => info.CreateReversion(parent);
 
     /// <summary>
     /// Represents a change being prepared for commit.
@@ -165,21 +171,66 @@ public sealed record SlotChangelog(SaveFile Parent)
         void Revert(SaveFile parent);
     }
 
-    private sealed class SlotSlotReversion(ISlotInfo info, SaveFile parent) : ISlotReversion
+    internal sealed class BoxSlotReversion : ISlotReversion
+    {
+        private readonly SlotInfoBox _info;
+        private readonly byte[] _raw;
+
+        public BoxSlotReversion(SlotInfoBox info, SaveFile parent)
+        {
+            _info = info;
+            _raw = new byte[parent.SIZE_BOXSLOT];
+            parent.GetBoxSlotRaw(info.Box, info.Slot, _raw);
+        }
+
+        public IReadOnlyList<ISlotInfo> Slots => [_info];
+        public ISlotReversion CreateInverse(SaveFile parent) => new BoxSlotReversion(_info, parent);
+        public void Revert(SaveFile parent) => parent.SetBoxSlotRaw(_raw, _info.Box, _info.Slot);
+    }
+
+    internal sealed class BoxSwapReversion(SlotInfoBox first, SlotInfoBox second) : ISlotReversion
+    {
+        public IReadOnlyList<ISlotInfo> Slots => [first, second];
+        public ISlotReversion CreateInverse(SaveFile parent) => new BoxSwapReversion(first, second);
+        public void Revert(SaveFile parent) => parent.SwapBoxSlots(first.Box, first.Slot, second.Box, second.Slot);
+    }
+
+    internal sealed class MiscSlotReversion(SlotInfoMisc info) : ISlotReversion
+    {
+        private readonly byte[] _raw = info.Data.ToArray();
+        public IReadOnlyList<ISlotInfo> Slots => [info];
+        public ISlotReversion CreateInverse(SaveFile parent) => new MiscSlotReversion(info);
+
+        public void Revert(SaveFile parent)
+        {
+            _raw.CopyTo(info.Data.Span);
+            parent.State.Edited = true;
+        }
+    }
+
+    internal sealed class SlotSlotReversion(ISlotInfo info, SaveFile parent) : ISlotReversion
     {
         private readonly PKM _entity = info.Read(parent).Clone();
         public IReadOnlyList<ISlotInfo> Slots => [info];
         public ISlotReversion CreateInverse(SaveFile parent) => new SlotSlotReversion(info, parent);
-        public void Revert(SaveFile parent) => info.WriteTo(parent, _entity.Clone(), EntityImportSettings.None);
+        public void Revert(SaveFile parent) => info.WriteTo(parent, _entity.Clone(), EntityImportSettings.Verbatim);
     }
 
-    private sealed class PartySlotReversion(SlotInfoParty info, SaveFile parent) : ISlotReversion
+    internal sealed class PartySlotReversion : ISlotReversion
     {
-        private readonly PKM[] _party = CloneParty(parent.PartyData);
-        public IReadOnlyList<ISlotInfo> Slots => [info];
-        public ISlotReversion CreateInverse(SaveFile parent) => new PartySlotReversion(info, parent);
-        public void Revert(SaveFile parent) => parent.PartyData = CloneParty(_party);
-        private static PKM[] CloneParty(IEnumerable<PKM> party) => [.. party.Select(pk => pk.Clone())];
+        private readonly SlotInfoParty _info;
+        private readonly byte[] _raw;
+        private readonly int _partyCount;
+
+        public PartySlotReversion(SlotInfoParty info, SaveFile parent)
+        {
+            _info = info;
+            _raw = parent.CapturePartyRaw(out _partyCount);
+        }
+
+        public IReadOnlyList<ISlotInfo> Slots => [_info];
+        public ISlotReversion CreateInverse(SaveFile parent) => new PartySlotReversion(_info, parent);
+        public void Revert(SaveFile parent) => parent.RestorePartyRaw(_raw, _partyCount);
     }
 
     private sealed class CompositeSlotReversion : ISlotReversion

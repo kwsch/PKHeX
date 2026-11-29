@@ -40,6 +40,60 @@ public interface ISlotInfo
     bool WriteTo(SaveFile sav, PKM pk, EntityImportSettings settings = default);
 
     /// <summary>
+    /// Tries writing the <see cref="pk"/> to the <see cref="sav"/>, reporting any automatic modifications in <paramref name="changes"/>.
+    /// </summary>
+    /// <param name="sav">Save file to try writing to.</param>
+    /// <param name="pk">Entity data to try writing.</param>
+    /// <param name="settings">Setting to use when importing the <see cref="pk"/> data.</param>
+    /// <param name="changes">Bitflags describing which automatic modifications were applied.</param>
+    /// <returns>Returns false if it did not succeed.</returns>
+    bool WriteTo(SaveFile sav, PKM pk, EntityImportSettings settings, out EntityWriteChanges changes)
+    {
+        changes = EntityWriteChanges.None;
+        return WriteTo(sav, pk, settings);
+    }
+
+    /// <summary>
+    /// Indicates whether <paramref name="other"/> shares the same raw binary storage format as this slot,
+    /// allowing lossless byte-level swap/copy without deserializing or conditioning entity contents.
+    /// </summary>
+    bool IsSameRawKind(ISlotInfo other) => false;
+
+    /// <summary>
+    /// Attempts a lossless raw-byte swap between this slot and <paramref name="other"/>.
+    /// Only valid when <see cref="IsSameRawKind"/> returns true.
+    /// </summary>
+    bool TrySwapRaw(SaveFile sav, ISlotInfo other) => false;
+
+    /// <summary>
+    /// Attempts a lossless raw-byte copy from this slot into <paramref name="dest"/> without modifying this slot.
+    /// Only valid when <see cref="IsSameRawKind"/> returns true.
+    /// </summary>
+    bool TryCopyRawTo(SaveFile sav, ISlotInfo dest) => false;
+
+    /// <summary>
+    /// Attempts a lossless raw-byte move from this slot onto <paramref name="dest"/> (overwriting <paramref name="dest"/> and clearing this slot).
+    /// Only valid when <see cref="IsSameRawKind"/> returns true.
+    /// </summary>
+    bool TryMoveOverwriteRaw(SaveFile sav, ISlotInfo dest) => false;
+
+    /// <summary>
+    /// Returns an updated slot descriptor if storage pointers or metadata affecting this slot changed (e.g. LGPE party flags after a swap).
+    /// </summary>
+    ISlotInfo Refresh(SaveFile sav) => this;
+
+    /// <summary>
+    /// Captures a lossless undo/redo reversion snapshot for this slot.
+    /// </summary>
+    SlotChangelog.ISlotReversion CreateReversion(SaveFile sav) => new SlotChangelog.SlotSlotReversion(this, sav);
+
+    /// <summary>
+    /// Optionally creates a specialized atomic swap reversion (e.g. self-inverse box swap preserving slot pointers).
+    /// Returns null to fall back to a composite reversion of both slots.
+    /// </summary>
+    SlotChangelog.ISlotReversion? CreateSwapReversion(SaveFile sav, ISlotInfo other) => null;
+
+    /// <summary>
     /// Reads a <see cref="PKM"/> from the <see cref="sav"/>.
     /// </summary>
     /// <param name="sav">Save file to read from.</param>

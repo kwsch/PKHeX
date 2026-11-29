@@ -365,7 +365,7 @@ public partial class Main : Form
         SpriteName.AllowShinySprite = settings.Sprite.ShinySprites;
         SpriteBuilderUtil.SpriterPreference = settings.Sprite.SpritePreference;
 
-        C_SAV.ModifyPKM = PKME_Tabs.ModifyPKM = settings.SlotWrite.SetUpdatePKM;
+        C_SAV.ModifyPKM = PKME_Tabs.ModifyPKM = !settings.SlotWrite.WriteVerbatim && settings.SlotWrite.SetUpdatePKM;
         C_SAV.FlagIllegal = settings.Display.FlagIllegal;
         C_SAV.M.Hover.GlowHover = settings.Hover.HoverSlotGlowEdges;
         PKME_Tabs.HideSecretValues = settings.Privacy.HideSecretDetails;

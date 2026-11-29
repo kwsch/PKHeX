@@ -18,10 +18,7 @@ public static class StartupUtil
 
         settings.SaveLanguage.Apply();
 
-        var write = settings.SlotWrite;
-        SaveFile.SetUpdateDex = write.SetUpdateDex ? EntityImportOption.Enable : EntityImportOption.Disable;
-        SaveFile.SetUpdatePKM = write.SetUpdatePKM ? EntityImportOption.Enable : EntityImportOption.Disable;
-        SaveFile.SetUpdateRecords = write.SetUpdateRecords ? EntityImportOption.Enable : EntityImportOption.Disable;
+        SaveFile.DefaultImportFlags = settings.SlotWrite.GetImportFlags();
         CommonEdits.ShowdownSetIVMarkings = settings.Import.ApplyMarkings;
         CommonEdits.ShowdownSetBehaviorNature = settings.Import.ApplyStatAlignment;
         ParseSettings.Initialize(settings.Legality);

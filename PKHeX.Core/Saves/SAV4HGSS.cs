@@ -174,11 +174,15 @@ public sealed class SAV4HGSS : SAV4, IBoxDetailName, IBoxDetailWallpaper
     }
     #endregion
 
-    protected override void SetPKM(PKM pk, bool isParty = false)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
-        base.SetPKM(pk, isParty);
-        if (!isParty)
-            ((PK4)pk).WalkingMood = 0;
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty && pk is PK4 { WalkingMood: not 0 } pk4)
+        {
+            pk4.WalkingMood = 0;
+            changes |= EntityWriteChanges.FormOrMoodReset;
+        }
+        return changes;
     }
 
     public override PlayerBag4HGSS Inventory => new(this);

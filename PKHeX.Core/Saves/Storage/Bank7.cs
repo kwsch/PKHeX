@@ -335,10 +335,15 @@ public sealed class Bank7 : BulkStorage, IBoxDetailName
         return ReadUInt16LittleEndian(data[0x15C..]) is ((ushort)BankRevision.Gen7);
     }
 
-    protected override void SetPKM(PKM pk, bool isParty = false)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
-        pk.HeldItem = 0;
-        base.SetPKM(pk, isParty);
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (pk.HeldItem != 0)
+        {
+            pk.HeldItem = 0;
+            changes |= EntityWriteChanges.FormOrMoodReset;
+        }
+        return changes;
     }
 }
 

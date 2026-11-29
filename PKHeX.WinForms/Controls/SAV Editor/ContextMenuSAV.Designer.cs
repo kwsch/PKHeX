@@ -32,6 +32,7 @@ namespace PKHeX.WinForms.Controls
             mnuVSD = new System.Windows.Forms.ContextMenuStrip(components);
             mnuView = new System.Windows.Forms.ToolStripMenuItem();
             mnuSet = new System.Windows.Forms.ToolStripMenuItem();
+            mnuSetVerbatim = new System.Windows.Forms.ToolStripMenuItem();
             mnuDelete = new System.Windows.Forms.ToolStripMenuItem();
             mnuLegality = new System.Windows.Forms.ToolStripMenuItem();
             mnuVSD.SuspendLayout();
@@ -42,10 +43,11 @@ namespace PKHeX.WinForms.Controls
             mnuVSD.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             mnuView,
             mnuSet,
+            mnuSetVerbatim,
             mnuDelete,
             mnuLegality});
             mnuVSD.Name = "mnuVSD";
-            mnuVSD.Size = new System.Drawing.Size(153, 114);
+            mnuVSD.Size = new System.Drawing.Size(153, 136);
             mnuVSD.Opening += new System.ComponentModel.CancelEventHandler(MenuOpening);
             // 
             // mnuView
@@ -63,6 +65,14 @@ namespace PKHeX.WinForms.Controls
             mnuSet.Size = new System.Drawing.Size(152, 22);
             mnuSet.Text = "&Set";
             mnuSet.Click += new System.EventHandler(ClickSet);
+            // 
+            // mnuSetVerbatim
+            // 
+            mnuSetVerbatim.Image = global::PKHeX.WinForms.Properties.Resources.exit;
+            mnuSetVerbatim.Name = "mnuSetVerbatim";
+            mnuSetVerbatim.Size = new System.Drawing.Size(152, 22);
+            mnuSetVerbatim.Text = "Set (&Verbatim)";
+            mnuSetVerbatim.Click += new System.EventHandler(ClickSetVerbatim);
             // 
             // mnuDelete
             // 
@@ -95,6 +105,7 @@ namespace PKHeX.WinForms.Controls
         public System.Windows.Forms.ContextMenuStrip mnuVSD;
         private System.Windows.Forms.ToolStripMenuItem mnuView;
         private System.Windows.Forms.ToolStripMenuItem mnuSet;
+        private System.Windows.Forms.ToolStripMenuItem mnuSetVerbatim;
         private System.Windows.Forms.ToolStripMenuItem mnuDelete;
         private System.Windows.Forms.ToolStripMenuItem mnuLegality;
     }

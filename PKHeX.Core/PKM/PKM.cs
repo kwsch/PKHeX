@@ -52,6 +52,14 @@ public abstract class PKM : ISpeciesForm, ITrainerID32, IGeneration, IShiny, ILa
     public virtual int WriteDecryptedDataStored(Span<byte> destination)
     {
         RefreshChecksum();
+        return WriteRawDataStored(destination);
+    }
+
+    /// <summary>
+    /// Writes the stored entity bytes verbatim to <paramref name="destination"/> without refreshing the checksum.
+    /// </summary>
+    public virtual int WriteRawDataStored(Span<byte> destination)
+    {
         int length = SIZE_STORED;
         Data[..length].CopyTo(destination);
         return length;
@@ -80,12 +88,35 @@ public abstract class PKM : ISpeciesForm, ITrainerID32, IGeneration, IShiny, ILa
         EncryptStored(stored);
     }
 
+    /// <summary>
+    /// Writes the stored entity bytes verbatim and encrypts them to the at-rest state without refreshing the checksum.
+    /// </summary>
+    public virtual void WriteEncryptedDataStoredRaw(Span<byte> destination)
+    {
+        var stored = destination[..SIZE_STORED];
+        WriteRawDataStored(stored);
+        EncryptStored(stored);
+    }
+
     /// <summary> Writes the entity data to a sequential (stored, party) buffer destination and encrypts to the at-rest state. </summary>
     public virtual void WriteEncryptedDataParty(Span<byte> destination)
     {
         var stored = destination[..SIZE_STORED];
         var party = destination[SIZE_STORED..SIZE_PARTY];
         WriteEncryptedDataParty(stored, party);
+    }
+
+    /// <summary>
+    /// Writes the stored and party entity bytes verbatim and encrypts them to the at-rest state without refreshing the checksum.
+    /// </summary>
+    public virtual void WriteEncryptedDataPartyRaw(Span<byte> destination)
+    {
+        var stored = destination[..SIZE_STORED];
+        var party = destination[SIZE_STORED..SIZE_PARTY];
+        WriteRawDataStored(stored);
+        Data[SIZE_STORED..SIZE_PARTY].CopyTo(party);
+        EncryptStored(stored);
+        EncryptParty(party);
     }
 
     /// <summary> Writes the entity data to a separate (stored, party) buffer destination and encrypts to the at-rest state. </summary>

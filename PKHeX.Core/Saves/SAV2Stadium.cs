@@ -71,6 +71,14 @@ public sealed class SAV2Stadium : SAV_STADIUM, IBoxDetailName, IStorageCleanup
         ClearBoxes();
     }
 
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty)
+            changes |= HealPPForBox(pk);
+        return changes;
+    }
+
     protected override void SetChecksums()
     {
         base.SetChecksums();

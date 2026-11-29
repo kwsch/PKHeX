@@ -199,6 +199,14 @@ public sealed class SAV3Colosseum : SaveFile, IGCSaveFile, IBoxDetailName, IDayc
 
     protected override void DecryptPKM(Span<byte> data) { }
 
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty)
+            changes |= HealPPForBox(pk);
+        return changes;
+    }
+
     protected override void SetPKM(PKM pk, bool isParty = false)
     {
         if (pk is not CK3 ck3)

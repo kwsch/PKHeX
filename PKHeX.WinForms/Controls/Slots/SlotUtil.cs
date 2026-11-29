@@ -29,12 +29,23 @@ public static class SlotUtil
     /// <summary>
     /// Gets the type of action that should be performed for a Drag &amp; Drop request.
     /// </summary>
-    public static DropModifier GetDropModifier() => Control.ModifierKeys switch
+    /// <remarks>
+    /// <see cref="Keys.Control"/> may be combined with any modifier to force a verbatim (raw) drop.
+    /// </remarks>
+    public static DropModifier GetDropModifier()
     {
-        Keys.Shift => DropModifier.Clone,
-        Keys.Alt => DropModifier.Overwrite,
-        _ => DropModifier.None,
-    };
+        var keys = Control.ModifierKeys;
+        if ((keys & Keys.Shift) != 0)
+            return DropModifier.Clone;
+        if ((keys & Keys.Alt) != 0)
+            return DropModifier.Overwrite;
+        return DropModifier.None;
+    }
+
+    /// <summary>
+    /// Indicates whether the user is holding <see cref="Keys.Control"/> on drop to force a verbatim (unmodified) write.
+    /// </summary>
+    public static bool IsDropVerbatim() => (Control.ModifierKeys & Keys.Control) != 0;
 
     public static readonly Color GoodDataColor = Color.Transparent;
     public static Color BadDataColor => WinFormsUtil.ColorWarn;

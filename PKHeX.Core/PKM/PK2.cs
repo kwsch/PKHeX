@@ -46,9 +46,12 @@ public sealed class PK2 : GBPKML, ICaughtData2
 
     // We (PKHeX) internally manage as single-entry lists in temp buffers.
     public override int WriteDecryptedDataStored(Span<byte> destination) => PokeList2.WrapSingle(this, destination);
+    public override int WriteRawDataStored(Span<byte> destination) => WriteDecryptedDataStored(destination);
     public override void WriteEncryptedDataStored(Span<byte> destination) => WriteDecryptedDataStored(destination);
+    public override void WriteEncryptedDataStoredRaw(Span<byte> destination) => WriteDecryptedDataStored(destination);
     public override void WriteDecryptedDataParty(Span<byte> destination) => WriteDecryptedDataStored(destination);
     public override void WriteEncryptedDataParty(Span<byte> destination) => WriteDecryptedDataStored(destination);
+    public override void WriteEncryptedDataPartyRaw(Span<byte> destination) => WriteDecryptedDataStored(destination);
     public override void WriteDecryptedDataParty(Span<byte> stored, Span<byte> party) => WriteDecryptedDataStored(stored);
     public override void WriteEncryptedDataParty(Span<byte> stored, Span<byte> party) => WriteDecryptedDataStored(stored);
 

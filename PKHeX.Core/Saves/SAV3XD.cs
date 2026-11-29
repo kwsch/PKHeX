@@ -296,6 +296,33 @@ public sealed class SAV3XD : SaveFile, IGCSaveFile, IBoxDetailName, IDaycareStor
         return pk;
     }
 
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty)
+            changes |= HealPPForBox(pk);
+
+        if (pk is XK3 xk3)
+        {
+            // Sync Shadow Data back to the save's shadow table.
+            var id = xk3.ShadowID;
+            if (id != 0 && id < ShadowInfo.Count)
+            {
+                var entry = ShadowInfo[id];
+                entry.Purification = xk3.Purification;
+                entry.PID = xk3.PID;
+                entry.IV_HP = xk3.IV_HP;
+                entry.IV_ATK = xk3.IV_ATK;
+                entry.IV_DEF = xk3.IV_DEF;
+                entry.IV_SPA = xk3.IV_SPA;
+                entry.IV_SPD = xk3.IV_SPD;
+                entry.IV_SPE = xk3.IV_SPE;
+                changes |= EntityWriteChanges.SlotFormatAdjusted;
+            }
+        }
+        return changes;
+    }
+
     protected override void SetPKM(PKM pk, bool isParty = false)
     {
         if (pk is not XK3 xk3)
@@ -308,23 +335,6 @@ public sealed class SAV3XD : SaveFile, IGCSaveFile, IBoxDetailName, IDaycareStor
         StringConverter3GC.RemapGlyphsBetweenRegions3GC(xk3.NicknameTrash, oldRegion, xk3.CurrentRegion, xk3.Language);
         StringConverter3GC.RemapGlyphsBetweenRegions3GC(xk3.OriginalTrainerTrash, oldRegion, xk3.CurrentRegion, xk3.Language);
         xk3.ResetNicknameDisplay();
-
-        // Set Shadow Data back to save
-        var id = xk3.ShadowID;
-        if (id == 0 || id >= ShadowInfo.Count)
-            return;
-
-        var entry = ShadowInfo[id];
-        entry.Purification = xk3.Purification;
-      //entry.IsPurified = !xk3.IsShadow;
-      //entry.Species = xk3.Species;
-        entry.PID = xk3.PID;
-        entry.IV_HP  = xk3.IV_HP ;
-        entry.IV_ATK = xk3.IV_ATK;
-        entry.IV_DEF = xk3.IV_DEF;
-        entry.IV_SPA = xk3.IV_SPA;
-        entry.IV_SPD = xk3.IV_SPD;
-        entry.IV_SPE = xk3.IV_SPE;
     }
 
     protected override void SetDex(PKM pk)

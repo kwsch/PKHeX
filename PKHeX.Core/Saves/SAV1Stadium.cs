@@ -358,17 +358,28 @@ public sealed class SAV1Stadium : SAV_STADIUM, IStorageCleanup
         return new SlotGroup(name, members, StorageSlotType.Box);
     }
 
-    // Only box data format, no list prefix.
-    protected override void WriteSlotParty(PKM pk, Span<byte> data) => WriteSlotStored(pk, data);
-    protected override void WriteSlotBox(PKM pk, Span<byte> data) => WriteSlotStored(pk, data);
-
-    protected override void WriteSlotStored(PKM pk, Span<byte> data)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
-        // pk that have never been boxed have yet to save the 'current level' for box indication
-        // set this value at this time
-        var gb = (PK1)pk;
-        gb.Stat_LevelBox = pk.CurrentLevel;
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty && pk is PK1 pk1)
+        {
+            var level = pk.CurrentLevel;
+            if (pk1.Stat_LevelBox != level)
+            {
+                pk1.Stat_LevelBox = level;
+                changes |= EntityWriteChanges.SlotFormatAdjusted;
+            }
+        }
+        return changes;
+    }
 
+    // Only box data format, no list prefix.
+    protected override void WriteSlotParty(PKM pk, Span<byte> data, bool raw = false) => WriteSlotStored(pk, data, raw);
+    protected override void WriteSlotBox(PKM pk, Span<byte> data, bool raw = false) => WriteSlotStored(pk, data, raw);
+
+    protected override void WriteSlotStored(PKM pk, Span<byte> data, bool raw = false)
+    {
+        var gb = (PK1)pk;
         var self = pk.Data;
         self[..PokeCrypto.SIZE_1STORED].CopyTo(data);
         gb.NicknameTrash.CopyTo(data[PokeCrypto.SIZE_1STORED..]);

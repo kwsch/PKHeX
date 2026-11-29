@@ -401,6 +401,14 @@ public abstract class SAV4 : SaveFile, IEventFlag37, IDaycareStorage, IDaycareRa
     protected sealed override PK4 GetPKM(Memory<byte> data) => new(data);
     protected sealed override void DecryptPKM(Span<byte> data) => PokeCrypto.Decrypt45(data);
 
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty)
+            changes |= HealPPForBox(pk);
+        return changes;
+    }
+
     protected override void SetPKM(PKM pk, bool isParty = false)
     {
         var pk4 = (PK4)pk;

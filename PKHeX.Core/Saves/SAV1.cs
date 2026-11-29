@@ -522,12 +522,20 @@ public sealed class SAV1 : SaveFile, ILangDeviantSave, IEventFlagArray, IEventWo
         SetFlag(region + ofs, bit & 7, value);
     }
 
-    protected override void WriteSlotStored(PKM pk, Span<byte> data)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
-        // pk that have never been boxed have yet to save the 'current level' for box indication
-        // set this value at this time
-        ((PK1)pk).Stat_LevelBox = pk.CurrentLevel;
-        base.WriteSlotStored(pk, data);
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty && pk is PK1 pk1)
+        {
+            // Entities that have never been boxed have yet to save the 'current level' for box indication.
+            var level = pk.CurrentLevel;
+            if (pk1.Stat_LevelBox != level)
+            {
+                pk1.Stat_LevelBox = level;
+                changes |= EntityWriteChanges.SlotFormatAdjusted;
+            }
+        }
+        return changes;
     }
 
     private const int SpawnFlagCount = 0xF0;

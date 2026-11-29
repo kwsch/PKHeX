@@ -125,12 +125,19 @@ public sealed class SAV1StadiumJ : SAV_STADIUM
         return new SlotGroup(name, members, StorageSlotType.Box);
     }
 
-    protected override void WriteSlotStored(PKM pk, Span<byte> data)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
-        // pk that have never been boxed have yet to save the 'current level' for box indication
-        // set this value at this time
-        ((PK1)pk).Stat_LevelBox = pk.CurrentLevel;
-        base.WriteSlotStored(pk, data);
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty && pk is PK1 pk1)
+        {
+            var level = pk.CurrentLevel;
+            if (pk1.Stat_LevelBox != level)
+            {
+                pk1.Stat_LevelBox = level;
+                changes |= EntityWriteChanges.SlotFormatAdjusted;
+            }
+        }
+        return changes;
     }
 
     public static bool IsStadium(ReadOnlySpan<byte> data)

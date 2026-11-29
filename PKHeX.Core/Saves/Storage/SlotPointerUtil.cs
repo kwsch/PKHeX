@@ -11,6 +11,30 @@ public static class SlotPointerUtil
 {
     private static bool WithinRange(int slot, int min, int max) => min <= slot && slot < max;
 
+    /// <summary>
+    /// Swaps any slot pointer references pointing to <paramref name="index1"/> and <paramref name="index2"/>.
+    /// </summary>
+    /// <remarks>
+    /// Used when swapping two individual box slots so pointers such as Battle Teams or LGPE Party/Starter slots follow the moved entities.
+    /// </remarks>
+    public static void UpdateSwapSlot(int index1, int index2, params IList<int>[] ptrset)
+    {
+        if (index1 == index2)
+            return;
+
+        foreach (var list in ptrset)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                var value = list[i];
+                if (value == index1)
+                    list[i] = index2;
+                else if (value == index2)
+                    list[i] = index1;
+            }
+        }
+    }
+
     public static void UpdateSwap(int b1, int b2, int slotsPerBox, params IList<int>[] ptrset)
     {
         int diff = (b1 - b2) * slotsPerBox;

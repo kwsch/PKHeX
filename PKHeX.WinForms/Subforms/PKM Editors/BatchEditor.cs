@@ -207,7 +207,7 @@ public partial class BatchEditor : Form
         // Flush all modified savedata slots back to the save.
         var slots = GetChangelogSlots();
         using var change = _changelog.Begin(slots);
-        var settings = default(EntityImportSettings) with { UpdateRecord = EntityImportOption.Disable };
+        var settings = default(EntityImportSettings).Without(EntityImportFlags.Records);
         foreach (var slot in slots)
         {
             if (TryGetCachedSlot(slot, out var cache))

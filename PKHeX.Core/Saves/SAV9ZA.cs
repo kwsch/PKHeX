@@ -130,6 +130,7 @@ public sealed class SAV9ZA : SaveFile, ISCBlockArray, ISaveFileRevision, IBoxDet
     public override int SIZE_STORED => PokeCrypto.SIZE_8STORED;
     public override int SIZE_PARTY => PokeCrypto.SIZE_8PARTY;
     public override int SIZE_BOXSLOT => PokeCrypto.SIZE_8PARTY + GapBoxSlot;
+    public override int SIZE_PARTYSLOT => PokeCrypto.SIZE_8PARTY + GapPartySlot;
     public override PA9 BlankPKM => new();
     public override Type PKMType => typeof(PA9);
 
@@ -203,19 +204,20 @@ public sealed class SAV9ZA : SaveFile, ISCBlockArray, ISaveFileRevision, IBoxDet
     }
 
     protected override PA9 GetBoxSlot(int offset) => GetDecryptedPKM(BoxInfo.Data.Slice(offset, SIZE_PARTY).ToArray()); // party format in boxes!
-    protected override void WriteSlotBox(PKM pk, Span<byte> data)
+    protected override void WriteSlotBox(PKM pk, Span<byte> data, bool raw = false)
     {
-        pk.WriteEncryptedDataParty(data);
-        // write the present flag, if long enough
+        WriteSlotParty(pk, data, raw);
+        // write the present flag, if long enough (container invariant)
         if (data.Length > SIZE_PARTY && SaveRevision != 0) // DLC
             data[PokeCrypto.SIZE_8PARTY] = 1; // mark as present, even if it is empty, to match game behavior for at-rest save data.
     }
 
-    public override void SetPartySlotAtIndex(PKM pk, int index, EntityImportSettings settings = default)
+    public override EntityWriteChanges SetPartySlotAtIndex(PKM pk, int index, EntityImportSettings settings = default)
     {
-        base.SetPartySlotAtIndex(pk, index, settings);
+        var changes = base.SetPartySlotAtIndex(pk, index, settings);
         // write the present flag, if long enough
         PartyInfo.UpdateSlotFooter(index);
+        return changes;
     }
 
     public override StorageSlotSource GetBoxSlotFlags(int index)

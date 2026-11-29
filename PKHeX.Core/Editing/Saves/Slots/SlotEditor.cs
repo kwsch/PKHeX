@@ -37,20 +37,32 @@ public sealed class SlotEditor<T>(SaveFile SAV)
     }
 
     /// <summary>
-    /// Sets data to a slot.
+    /// Sets data to a slot using the default import settings for <see cref="SlotTouchType.Set"/>,
+    /// or <see cref="EntityImportSettings.Verbatim"/> for non-Set touch types.
     /// </summary>
-    /// <param name="slot">Slot to be set to.</param>
-    /// <param name="pk">Data to set.</param>
-    /// <param name="type">Type of slot action</param>
-    /// <returns>Operation succeeded or not via enum value.</returns>
     public SlotTouchResult Set(ISlotInfo slot, PKM pk, SlotTouchType type = SlotTouchType.Set)
     {
+        var settings = type != SlotTouchType.Set ? EntityImportSettings.Verbatim : default;
+        return Set(slot, pk, settings, out _, type);
+    }
+
+    /// <summary>
+    /// Sets data to a slot using explicit <see cref="EntityImportSettings"/> (for example, <see cref="EntityImportSettings.Verbatim"/>).
+    /// </summary>
+    public SlotTouchResult Set(ISlotInfo slot, PKM pk, EntityImportSettings settings, SlotTouchType type = SlotTouchType.Set)
+        => Set(slot, pk, settings, out _, type);
+
+    /// <summary>
+    /// Sets data to a slot using explicit <see cref="EntityImportSettings"/>, reporting automatic modifications in <paramref name="changes"/>.
+    /// </summary>
+    public SlotTouchResult Set(ISlotInfo slot, PKM pk, EntityImportSettings settings, out EntityWriteChanges changes, SlotTouchType type = SlotTouchType.Set)
+    {
+        changes = EntityWriteChanges.None;
         if (!slot.CanWriteTo(SAV))
             return SlotTouchResult.FailWrite;
 
         using var change = Changelog.Begin(slot);
-        var settings = type != SlotTouchType.Set ? EntityImportSettings.None : default;
-        if (!slot.WriteTo(SAV, pk, settings))
+        if (!slot.WriteTo(SAV, pk, settings, out changes))
             return SlotTouchResult.FailWrite;
 
         change.Commit();
@@ -61,19 +73,14 @@ public sealed class SlotEditor<T>(SaveFile SAV)
     /// <summary>
     /// Deletes a slot.
     /// </summary>
-    /// <param name="slot">Slot to be deleted.</param>
-    /// <returns>Operation succeeded or not via enum value.</returns>
     public SlotTouchResult Delete(ISlotInfo slot)
     {
         if (!slot.CanWriteTo(SAV))
             return SlotTouchResult.FailDelete;
 
         var pk = SAV.BlankPKM;
-        var settings = EntityImportSettings.None;
-
         using var change = Changelog.Begin(slot);
-
-        if (!slot.WriteTo(SAV, pk, settings))
+        if (!slot.WriteTo(SAV, pk, EntityImportSettings.Verbatim, out _))
             return SlotTouchResult.FailDelete;
 
         change.Commit();
@@ -82,36 +89,138 @@ public sealed class SlotEditor<T>(SaveFile SAV)
     }
 
     /// <summary>
-    /// Swaps two slots as one undoable operation.
+    /// Swaps two slots as a single undoable operation.
+    /// Same-kind slots are swapped verbatim at the raw byte level; cross-kind swaps apply
+    /// <see cref="EntityImportSettings.SlotTransition"/> unless <paramref name="verbatim"/> is true.
     /// </summary>
-    /// <param name="source">Source slot to be switched with <see cref="dest"/>.</param>
-    /// <param name="dest">Destination slot to be switched with <see cref="source"/>.</param>
-    /// <returns>Operation succeeded or not via enum value.</returns>
-    public SlotTouchResult Swap(ISlotInfo source, ISlotInfo dest)
+    public SlotTouchResult Swap(ISlotInfo source, ISlotInfo dest, bool verbatim = false)
+        => Swap(source, dest, out _, verbatim);
+
+    /// <summary>
+    /// Swaps two slots as a single undoable operation, reporting any automatic modifications in <paramref name="changes"/>.
+    /// </summary>
+    public SlotTouchResult Swap(ISlotInfo source, ISlotInfo dest, out EntityWriteChanges changes, bool verbatim = false)
+    {
+        changes = EntityWriteChanges.None;
+        if (!source.CanWriteTo(SAV))
+            return SlotTouchResult.FailSource;
+        if (!dest.CanWriteTo(SAV))
+            return SlotTouchResult.FailDestination;
+
+        // Same-kind slots: lossless raw byte swap (polymorphically handled by ISlotInfo).
+        if (source.IsSameRawKind(dest))
+        {
+            using var rawChange = Changelog.BeginSwap(source, dest);
+            if (!source.TrySwapRaw(SAV, dest))
+                return SlotTouchResult.FailDestination;
+
+            rawChange.Commit();
+            var updatedSrc = source.Refresh(SAV);
+            var updatedDst = dest.Refresh(SAV);
+            NotifySlotChanged(updatedSrc, SlotTouchType.Swap, updatedSrc.Read(SAV));
+            NotifySlotChanged(updatedDst, SlotTouchType.Swap, updatedDst.Read(SAV));
+            return SlotTouchResult.Success;
+        }
+
+        // Cross-kind swap/move (e.g. Party <-> Box): apply storage transition rules without Dex/Records/Handler pollution.
+        var sourcePK = source.Read(SAV);
+        var destPK = dest.Read(SAV);
+
+        if (dest.CanWriteTo(SAV, sourcePK) != WriteBlockedMessage.None)
+            return SlotTouchResult.FailDestination;
+        if (source.CanWriteTo(SAV, destPK) != WriteBlockedMessage.None)
+            return SlotTouchResult.FailSource;
+
+        var settings = verbatim ? EntityImportSettings.Verbatim : EntityImportSettings.SlotTransition;
+
+        using var change = Changelog.Begin(source, dest);
+
+        var srcSettings = destPK.Species == 0 ? EntityImportSettings.Verbatim : settings;
+        if (!source.WriteTo(SAV, destPK, srcSettings, out var srcChanges))
+            return SlotTouchResult.FailSource;
+
+        var dstSettings = sourcePK.Species == 0 ? EntityImportSettings.Verbatim : settings;
+        if (!dest.WriteTo(SAV, sourcePK, dstSettings, out var dstChanges))
+            return SlotTouchResult.FailDestination;
+
+        changes = srcChanges | dstChanges;
+        change.Commit();
+
+        NotifySlotChanged(source, SlotTouchType.Swap, destPK);
+        NotifySlotChanged(dest, SlotTouchType.Swap, sourcePK);
+        return SlotTouchResult.Success;
+    }
+
+    /// <summary>
+    /// Clones the contents of <paramref name="source"/> into <paramref name="dest"/> without modifying <paramref name="source"/>.
+    /// Same-kind clones copy raw slot bytes verbatim; cross-kind clones apply <see cref="EntityImportSettings.SlotTransition"/> unless <paramref name="verbatim"/> is true.
+    /// </summary>
+    public SlotTouchResult Clone(ISlotInfo source, ISlotInfo dest, bool verbatim = false)
+    {
+        if (!dest.CanWriteTo(SAV))
+            return SlotTouchResult.FailDestination;
+
+        if (source.IsSameRawKind(dest))
+        {
+            using var rawChange = Changelog.Begin(dest);
+            if (!source.TryCopyRawTo(SAV, dest))
+                return SlotTouchResult.FailDestination;
+
+            rawChange.Commit();
+            var updatedDst = dest.Refresh(SAV);
+            NotifySlotChanged(updatedDst, SlotTouchType.Set, updatedDst.Read(SAV));
+            return SlotTouchResult.Success;
+        }
+
+        var pk = source.Read(SAV);
+        if (dest.CanWriteTo(SAV, pk) != WriteBlockedMessage.None)
+            return SlotTouchResult.FailDestination;
+
+        var settings = verbatim ? EntityImportSettings.Verbatim : EntityImportSettings.SlotTransition;
+        return Set(dest, pk, settings, SlotTouchType.Set);
+    }
+
+    /// <summary>
+    /// Moves <paramref name="source"/> onto <paramref name="dest"/> (overwriting <paramref name="dest"/> and clearing <paramref name="source"/>)
+    /// as a single undoable operation.
+    /// </summary>
+    public SlotTouchResult MoveOverwrite(ISlotInfo source, ISlotInfo dest, bool verbatim = false)
     {
         if (!source.CanWriteTo(SAV))
             return SlotTouchResult.FailSource;
         if (!dest.CanWriteTo(SAV))
             return SlotTouchResult.FailDestination;
 
-        var settings = EntityImportSettings.None;
+        if (source.IsSameRawKind(dest))
+        {
+            using var rawChange = Changelog.Begin(source, dest);
+            if (!source.TryMoveOverwriteRaw(SAV, dest))
+                return SlotTouchResult.FailDestination;
 
-        var sourcePK = source.Read(SAV);
-        var destPK = dest.Read(SAV);
+            rawChange.Commit();
+            var updatedSrc = source.Refresh(SAV);
+            var updatedDst = dest.Refresh(SAV);
+            NotifySlotChanged(updatedSrc, SlotTouchType.Delete, updatedSrc.Read(SAV));
+            NotifySlotChanged(updatedDst, SlotTouchType.Swap, updatedDst.Read(SAV));
+            return SlotTouchResult.Success;
+        }
+
+        var pk = source.Read(SAV);
+        if (dest.CanWriteTo(SAV, pk) != WriteBlockedMessage.None)
+            return SlotTouchResult.FailDestination;
+
+        var settings = verbatim ? EntityImportSettings.Verbatim : EntityImportSettings.SlotTransition;
+        var blankPK = SAV.BlankPKM;
 
         using var change = Changelog.Begin(source, dest);
-
-        if (!source.WriteTo(SAV, destPK, settings))
+        if (!source.WriteTo(SAV, blankPK, EntityImportSettings.Verbatim, out _))
             return SlotTouchResult.FailSource;
-
-        if (!dest.WriteTo(SAV, sourcePK, settings))
+        if (!dest.WriteTo(SAV, pk, settings, out _))
             return SlotTouchResult.FailDestination;
 
         change.Commit();
-
-        NotifySlotChanged(source, SlotTouchType.Swap, destPK);
-        NotifySlotChanged(dest, SlotTouchType.Swap, sourcePK);
-
+        NotifySlotChanged(source, SlotTouchType.Delete, blankPK);
+        NotifySlotChanged(dest, SlotTouchType.Set, pk);
         return SlotTouchResult.Success;
     }
 

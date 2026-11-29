@@ -20,6 +20,7 @@ public sealed class PKH : PKM, IHandlerLanguage, IFormArgument, IHomeTrack, IBat
 
     public override EntityContext Context => EntityContext.None;
     public override int WriteDecryptedDataStored(Span<byte> destination) => Rebuild(destination);
+    public override int WriteRawDataStored(Span<byte> destination) => Rebuild(destination);
     protected override void EncryptStored(Span<byte> stored) { }
     protected override void EncryptParty(Span<byte> party) { }
 

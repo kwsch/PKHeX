@@ -191,18 +191,25 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
                 data[i] = GetPartySlotAtIndex(i);
             return data;
         }
-        set
-        {
-            if (value.Count > MaxPartyCount)
-                throw new ArgumentOutOfRangeException(nameof(value), $"Expected 0-6, got {value.Count}");
+        set => SetPartyData(value);
+    }
 
-            int ctr = 0;
-            foreach (var exist in value.Where(pk => pk.Species != 0))
-                SetPartySlotAtIndex(exist, ctr++);
-            PartyCount = ctr;
-            for (int i = ctr; i < 6; i++)
-                SetPartySlotAtIndex(BlankPKM, i);
-        }
+    /// <summary>
+    /// Overwrites the party with <paramref name="value"/> using the specified <paramref name="settings"/>.
+    /// </summary>
+    /// <param name="value">Party entities to write (0 to 6).</param>
+    /// <param name="settings">Settings controlling automatic adaptation, slot conditioning, and save bookkeeping.</param>
+    public void SetPartyData(IList<PKM> value, EntityImportSettings settings = default)
+    {
+        if (value.Count > MaxPartyCount)
+            throw new ArgumentOutOfRangeException(nameof(value), $"Expected 0-6, got {value.Count}");
+
+        int ctr = 0;
+        foreach (var exist in value.Where(pk => pk.Species != 0))
+            SetPartySlotAtIndex(exist, ctr++, settings);
+        PartyCount = ctr;
+        for (int i = ctr; i < MaxPartyCount; i++)
+            SetPartySlotAtIndex(BlankPKM, i, EntityImportSettings.Verbatim);
     }
     #endregion
 
@@ -210,9 +217,147 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
     protected abstract void SetChecksums();
 
     private Span<byte> GetPartySpan(int index) => PartyBuffer[GetPartyOffset(index)..];
+
+    /// <summary>
+    /// Gets the exact raw byte slice for the party slot at <paramref name="index"/>, including any slot-adjacent footer bytes.
+    /// </summary>
+    protected Span<byte> GetPartySlotSpan(int index) => PartyBuffer.Slice(GetPartyOffset(index), SIZE_PARTYSLOT);
+
     public PKM GetPartySlotAtIndex(int index) => GetPartySlot(GetPartySpan(index));
 
-    public virtual void SetPartySlotAtIndex(PKM pk, int index, EntityImportSettings settings = default)
+    /// <summary>
+    /// Copies the raw at-rest bytes for the party slot at <paramref name="index"/> into <paramref name="dest"/> without decrypting or modifying them.
+    /// </summary>
+    public void GetPartySlotRaw(int index, Span<byte> dest)
+    {
+        if ((uint)index >= MaxPartyCount)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        GetPartySlotSpan(index).CopyTo(dest);
+    }
+
+    /// <summary>
+    /// Writes raw at-rest bytes directly into the party slot at <paramref name="index"/> without entity adaptation, conditioning, or re-encryption.
+    /// </summary>
+    /// <param name="data">Raw slot bytes (must be at least <see cref="SIZE_PARTYSLOT"/> bytes).</param>
+    /// <param name="index">Zero-based party slot index (0-5).</param>
+    /// <param name="updatePartyCount">When true, adjusts <see cref="PartyCount"/> to reflect slot presence.</param>
+    public virtual void SetPartySlotRaw(ReadOnlySpan<byte> data, int index, bool updatePartyCount = true)
+    {
+        if ((uint)index >= MaxPartyCount)
+            throw new ArgumentOutOfRangeException(nameof(index));
+
+        var slice = data[..SIZE_PARTYSLOT];
+        slice.CopyTo(GetPartySlotSpan(index));
+        if (updatePartyCount)
+        {
+            bool present = IsPKMPresent(slice);
+            int currentCount = PartyCount;
+            if (present)
+            {
+                if (currentCount <= index)
+                    PartyCount = index + 1;
+            }
+            else if (currentCount > index)
+            {
+                PartyCount = index;
+            }
+        }
+        State.Edited = true;
+    }
+
+    /// <summary>
+    /// Captures a lossless raw snapshot of all 6 party slots and the current <see cref="PartyCount"/>.
+    /// </summary>
+    internal byte[] CapturePartyRaw(out int partyCount)
+    {
+        partyCount = PartyCount;
+        int slotSize = SIZE_PARTYSLOT;
+        var buffer = new byte[MaxPartyCount * slotSize];
+        for (int i = 0; i < MaxPartyCount; i++)
+            GetPartySlotSpan(i).CopyTo(buffer.AsSpan(i * slotSize, slotSize));
+        return buffer;
+    }
+
+    /// <summary>
+    /// Restores a raw snapshot previously captured by <see cref="CapturePartyRaw"/> without running adaptation, conditioning, or bookkeeping.
+    /// </summary>
+    internal void RestorePartyRaw(ReadOnlySpan<byte> rawSlots, int partyCount)
+    {
+        int slotSize = SIZE_PARTYSLOT;
+        ArgumentOutOfRangeException.ThrowIfLessThan(rawSlots.Length, MaxPartyCount * slotSize);
+        for (int i = 0; i < MaxPartyCount; i++)
+            rawSlots.Slice(i * slotSize, slotSize).CopyTo(GetPartySlotSpan(i));
+        PartyCount = partyCount;
+        State.Edited = true;
+    }
+
+    /// <summary>
+    /// Swaps two occupied party slots verbatim at the raw byte level without decrypting, healing, or modifying their contents.
+    /// </summary>
+    /// <param name="slot1">First zero-based party slot index.</param>
+    /// <param name="slot2">Second zero-based party slot index.</param>
+    /// <returns>True if the swap succeeded (or was a no-op because both indices match); false if out of range or unoccupied.</returns>
+    public virtual bool SwapPartySlots(int slot1, int slot2)
+    {
+        if (!HasParty)
+            return false;
+        int count = PartyCount;
+        if ((uint)slot1 >= (uint)count || (uint)slot2 >= (uint)count)
+            return false;
+        if (slot1 == slot2)
+            return true;
+
+        int size = SIZE_PARTYSLOT;
+        Span<byte> temp = stackalloc byte[size];
+        var s1 = GetPartySlotSpan(slot1);
+        var s2 = GetPartySlotSpan(slot2);
+        s1.CopyTo(temp);
+        s2.CopyTo(s1);
+        temp.CopyTo(s2);
+        State.Edited = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Reorders an occupied party slot to <paramref name="destSlot"/> (clamped to the occupied party range) by shifting raw slot bytes verbatim.
+    /// </summary>
+    public virtual bool MovePartySlot(int sourceSlot, int destSlot)
+    {
+        if (!HasParty)
+            return false;
+        int count = PartyCount;
+        if ((uint)sourceSlot >= (uint)count || (uint)destSlot >= MaxPartyCount)
+            return false;
+
+        int target = Math.Min(destSlot, count - 1);
+        if (sourceSlot == target)
+            return true;
+
+        int size = SIZE_PARTYSLOT;
+        Span<byte> moved = stackalloc byte[size];
+        GetPartySlotSpan(sourceSlot).CopyTo(moved);
+
+        if (sourceSlot < target)
+        {
+            for (int i = sourceSlot; i < target; i++)
+                GetPartySlotSpan(i + 1).CopyTo(GetPartySlotSpan(i));
+        }
+        else
+        {
+            for (int i = sourceSlot; i > target; i--)
+                GetPartySlotSpan(i - 1).CopyTo(GetPartySlotSpan(i));
+        }
+
+        moved.CopyTo(GetPartySlotSpan(target));
+        State.Edited = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Writes <paramref name="pk"/> to the party slot at <paramref name="index"/> according to <paramref name="settings"/>,
+    /// returning bitflags describing any automatic modifications applied.
+    /// </summary>
+    public virtual EntityWriteChanges SetPartySlotAtIndex(PKM pk, int index, EntityImportSettings settings = default)
     {
         // update party count
         if ((uint)index > 5)
@@ -229,62 +374,76 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
             PartyCount = index;
         }
 
-        SetPartySlot(pk, GetPartySpan(index), settings);
+        return SetPartySlot(pk, GetPartySpan(index), settings);
     }
 
-    public void SetSlotFormatParty(PKM pk, Span<byte> data, EntityImportSettings settings = default)
+    private enum SlotWriteKind : byte { Stored, Party, Box }
+
+    private EntityWriteChanges WriteEntityToSlot(PKM pk, Span<byte> data, SlotWriteKind kind, bool isParty, EntityImportSettings settings)
     {
         if (pk.GetType() != PKMType)
             throw new ArgumentException($"PKM Format needs to be {PKMType} when setting to this Save File.");
 
-        UpdatePKM(pk, isParty: true, settings);
-        SetPartyValues(pk, isParty: true);
-        WriteSlotParty(pk, data);
+        var flags = settings.Resolve();
+        var changes = ApplyWriteFlags(pk, isParty, flags);
+        bool refreshChecksum = (flags & EntityImportFlags.Checksum) != 0;
+        bool wasInvalid = refreshChecksum && !pk.ChecksumValid;
+
+        switch (kind)
+        {
+            case SlotWriteKind.Party: WriteSlotParty(pk, data, raw: !refreshChecksum); break;
+            case SlotWriteKind.Box:   WriteSlotBox(pk, data, raw: !refreshChecksum); break;
+            default:                  WriteSlotStored(pk, data, raw: !refreshChecksum); break;
+        }
+
+        if (wasInvalid)
+            changes |= EntityWriteChanges.ChecksumRefreshed;
+        State.Edited = true;
+        return changes;
     }
 
-    public void SetSlotFormatStored(PKM pk, Span<byte> data, EntityImportSettings settings = default)
-    {
-        if (pk.GetType() != PKMType)
-            throw new ArgumentException($"PKM Format needs to be {PKMType} when setting to this Save File.");
+    /// <summary>
+    /// Writes <paramref name="pk"/> in party format to <paramref name="data"/> according to <paramref name="settings"/>.
+    /// </summary>
+    public EntityWriteChanges SetSlotFormatParty(PKM pk, Span<byte> data, EntityImportSettings settings = default)
+        => WriteEntityToSlot(pk, data, SlotWriteKind.Party, isParty: true, settings);
 
-        UpdatePKM(pk, isParty: false, settings);
-        SetPartyValues(pk, isParty: false);
-        WriteSlotStored(pk, data);
-    }
+    /// <summary>
+    /// Writes <paramref name="pk"/> in stored format to <paramref name="data"/> according to <paramref name="settings"/>.
+    /// </summary>
+    public EntityWriteChanges SetSlotFormatStored(PKM pk, Span<byte> data, EntityImportSettings settings = default)
+        => WriteEntityToSlot(pk, data, SlotWriteKind.Stored, isParty: false, settings);
 
-    public void SetPartySlot(PKM pk, Span<byte> data, EntityImportSettings settings = default)
+    public EntityWriteChanges SetPartySlot(PKM pk, Span<byte> data, EntityImportSettings settings = default)
         => SetSlotFormatParty(pk, data, settings);
 
-    public void SetBoxSlot(PKM pk, Span<byte> data, EntityImportSettings settings = default)
-    {
-        if (pk.GetType() != PKMType)
-            throw new ArgumentException($"PKM Format needs to be {PKMType} when setting to this Save File.");
-
-        UpdatePKM(pk, isParty: false, settings);
-        SetPartyValues(pk, isParty: false);
-        WriteSlotBox(pk, data);
-    }
+    public EntityWriteChanges SetBoxSlot(PKM pk, Span<byte> data, EntityImportSettings settings = default)
+        => WriteEntityToSlot(pk, data, SlotWriteKind.Box, isParty: false, settings);
 
     public void DeletePartySlot(int slot)
     {
         int newEmpty = PartyCount - 1;
         if ((uint)slot > newEmpty) // beyond party range (or empty data already present)
             return;
-        // Move all party slots down one
-        for (int i = slot + 1; i <= newEmpty; i++) // Slide slots down
-        {
-            var current = GetPartySlotAtIndex(i);
-            SetPartySlotAtIndex(current, i - 1, EntityImportSettings.None);
-        }
-        SetPartySlotAtIndex(BlankPKM, newEmpty, EntityImportSettings.None);
+
+        // Shift remaining party slots down verbatim so other party members are never modified or re-encrypted.
+        for (int i = slot + 1; i <= newEmpty; i++)
+            GetPartySlotSpan(i).CopyTo(GetPartySlotSpan(i - 1));
+
+        SetPartySlotAtIndex(BlankPKM, newEmpty, EntityImportSettings.Verbatim);
         // PartyCount will automatically update via above call. Do not adjust.
     }
 
     #region Slot Storing
-    public static EntityImportOption SetUpdateDex { protected get; set; } = EntityImportOption.Enable;
-    public static EntityImportOption SetUpdatePKM { protected get; set; } = EntityImportOption.Enable;
-    public static EntityImportOption SetUpdateRecords { protected get; set; } = EntityImportOption.Enable;
-    public static EntityImportSettings SetUpdateSettings => new(SetUpdatePKM, SetUpdateDex, SetUpdateRecords);
+    /// <summary>
+    /// Default import flags applied whenever a slot write uses <c>default</c> <see cref="EntityImportSettings"/>.
+    /// </summary>
+    public static EntityImportFlags DefaultImportFlags { get; set; } = EntityImportFlags.All;
+
+    /// <summary>
+    /// Snapshot of <see cref="DefaultImportFlags"/> expressed as explicit <see cref="EntityImportSettings"/>.
+    /// </summary>
+    public static EntityImportSettings SetUpdateSettings => EntityImportSettings.FromFlags(DefaultImportFlags);
 
     public abstract Type PKMType { get; }
     protected abstract PKM GetPKM(Memory<byte> data);
@@ -293,6 +452,12 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
     public abstract int SIZE_STORED { get; }
     public abstract int SIZE_PARTY { get; }
     public virtual int SIZE_BOXSLOT => SIZE_STORED;
+
+    /// <summary>
+    /// Full stride in bytes of a single party slot inside <see cref="PartyBuffer"/>, including any per-slot footer bytes.
+    /// </summary>
+    public virtual int SIZE_PARTYSLOT => SIZE_PARTY;
+
     public abstract int MaxEV { get; }
     public virtual int MaxIV => 31;
     public abstract ReadOnlySpan<ushort> HeldItems { get; }
@@ -309,27 +474,94 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
     public virtual PKM GetStoredSlot(ReadOnlySpan<byte> data) => GetDecryptedPKM(data[..SIZE_STORED].ToArray());
     protected virtual PKM GetBoxSlot(int offset) => GetStoredSlot(BoxBuffer[offset..]);
 
-    protected virtual void WriteSlotStored(PKM pk, Span<byte> data) => pk.WriteEncryptedDataStored(data);
-    protected virtual void WriteSlotParty(PKM pk, Span<byte> data) => pk.WriteEncryptedDataParty(data);
-    protected virtual void WriteSlotBox(PKM pk, Span<byte> data) => WriteSlotStored(pk, data);
-
-    protected virtual void SetPartyValues(PKM pk, bool isParty)
+    /// <summary>
+    /// Serializes <paramref name="pk"/> into a stored slot span. When <paramref name="raw"/> is true, writes verbatim without refreshing the checksum.
+    /// </summary>
+    protected virtual void WriteSlotStored(PKM pk, Span<byte> data, bool raw = false)
     {
-        if (!isParty)
-            return;
-        if (pk.PartyStatsPresent) // Stats already present
-            return;
+        if (raw)
+            pk.WriteEncryptedDataStoredRaw(data);
+        else
+            pk.WriteEncryptedDataStored(data);
+    }
+
+    /// <summary>
+    /// Serializes <paramref name="pk"/> into a party slot span. When <paramref name="raw"/> is true, writes verbatim without refreshing the checksum.
+    /// </summary>
+    protected virtual void WriteSlotParty(PKM pk, Span<byte> data, bool raw = false)
+    {
+        if (raw)
+            pk.WriteEncryptedDataPartyRaw(data);
+        else
+            pk.WriteEncryptedDataParty(data);
+    }
+
+    /// <summary>
+    /// Serializes <paramref name="pk"/> into a box slot span. When <paramref name="raw"/> is true, writes verbatim without refreshing the checksum.
+    /// </summary>
+    protected virtual void WriteSlotBox(PKM pk, Span<byte> data, bool raw = false) => WriteSlotStored(pk, data, raw);
+
+    /// <summary>
+    /// Applies in-game storage slot conditioning rules for <paramref name="pk"/> entering a party or box slot
+    /// (such as healing PP on box deposit in applicable games, reverting box-incompatible forms/moods, or calculating missing party stats).
+    /// </summary>
+    /// <remarks>
+    /// Only invoked when <see cref="EntityImportFlags.Condition"/> is active. Verbatim writes and same-kind raw swaps bypass this hook.
+    /// </remarks>
+    protected virtual EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        if (!isParty || pk.PartyStatsPresent)
+            return EntityWriteChanges.None;
+
         pk.ResetPartyStats();
+        return EntityWriteChanges.PartyStatsReset;
+    }
+
+    /// <summary>
+    /// Restores move PP to maximum for non-egg, non-empty entities, reporting <see cref="EntityWriteChanges.PPHealed"/> only if any move PP changed.
+    /// </summary>
+    protected static EntityWriteChanges HealPPForBox(PKM pk)
+    {
+        if (pk.Species == 0 || pk.IsEgg)
+            return EntityWriteChanges.None;
+
+        int pp1 = pk.Move1_PP;
+        int pp2 = pk.Move2_PP;
+        int pp3 = pk.Move3_PP;
+        int pp4 = pk.Move4_PP;
+        pk.HealPP();
+        if (pk.Move1_PP != pp1 || pk.Move2_PP != pp2 || pk.Move3_PP != pp3 || pk.Move4_PP != pp4)
+            return EntityWriteChanges.PPHealed;
+        return EntityWriteChanges.None;
     }
 
     protected void UpdatePKM(PKM pk, bool isParty, EntityImportSettings settings = default)
+        => ApplyWriteFlags(pk, isParty, settings.Resolve());
+
+    private EntityWriteChanges ApplyWriteFlags(PKM pk, bool isParty, EntityImportFlags flags)
     {
-        if (IsUpdateAdapt(settings.UpdateToSaveFile))
+        if (pk.Species == 0 || flags == EntityImportFlags.None)
+            return EntityWriteChanges.None;
+
+        var changes = EntityWriteChanges.None;
+        if ((flags & EntityImportFlags.Adapt) != 0)
+        {
             SetPKM(pk, isParty);
-        if (IsUpdateDex(settings.UpdatePokeDex))
+            changes |= EntityWriteChanges.AdaptedToSave;
+        }
+        if ((flags & EntityImportFlags.Condition) != 0)
+            changes |= ConditionForSlot(pk, isParty);
+        if ((flags & EntityImportFlags.Dex) != 0)
+        {
             SetDex(pk);
-        if (IsUpdateRecord(settings.UpdateRecord))
+            changes |= EntityWriteChanges.PokeDexUpdated;
+        }
+        if ((flags & EntityImportFlags.Records) != 0)
+        {
             SetRecord(pk);
+            changes |= EntityWriteChanges.RecordsUpdated;
+        }
+        return changes;
     }
 
     /// <summary>
@@ -340,29 +572,14 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
     /// <param name="option">Setting on whether to adapt</param>
     public void AdaptToSaveFile(PKM pk, bool isParty = true, EntityImportOption option = EntityImportOption.UseDefault)
     {
-        if (IsUpdateAdapt(option))
+        bool adapt = option switch
+        {
+            EntityImportOption.Enable => true,
+            EntityImportOption.Disable => false,
+            _ => (DefaultImportFlags & EntityImportFlags.Adapt) != 0,
+        };
+        if (adapt)
             SetPKM(pk, isParty);
-    }
-
-    private static bool IsUpdateAdapt(EntityImportOption option = EntityImportOption.UseDefault)
-    {
-        if (option == EntityImportOption.UseDefault)
-            option = SetUpdatePKM;
-        return option == EntityImportOption.Enable;
-    }
-
-    private static bool IsUpdateDex(EntityImportOption option = EntityImportOption.UseDefault)
-    {
-        if (option == EntityImportOption.UseDefault)
-            option = SetUpdateDex;
-        return option == EntityImportOption.Enable;
-    }
-
-    private static bool IsUpdateRecord(EntityImportOption option = EntityImportOption.UseDefault)
-    {
-        if (option == EntityImportOption.UseDefault)
-            option = SetUpdateRecords;
-        return option == EntityImportOption.Enable;
     }
 
     protected virtual void SetPKM(PKM pk, bool isParty = false) { }
@@ -435,14 +652,14 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
         }
     }
 
-    public int SetBoxData(IList<PKM> value, int box, int index = 0)
+    public int SetBoxData(IList<PKM> value, int box, int index = 0, EntityImportSettings settings = default)
     {
         int skipped = 0;
         for (int slot = 0; slot < BoxSlotCount; slot++)
         {
             var flags = GetBoxSlotFlags(box, slot);
             if (!flags.IsOverwriteProtected())
-                SetBoxSlotAtIndex(value[index + slot], box, slot);
+                SetBoxSlotAtIndex(value[index + slot], box, slot, settings);
             else
                 ++skipped;
         }
@@ -553,6 +770,17 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
     #region Storage Offsets and Indexing
     public abstract int GetBoxOffset(int box);
     public virtual int GetBoxSlotOffset(int box, int slot) => GetBoxOffset(box) + (slot * SIZE_BOXSLOT);
+
+    /// <summary>
+    /// Gets the exact raw byte slice for the box slot at (<paramref name="box"/>, <paramref name="slot"/>), including any slot-adjacent footer bytes.
+    /// </summary>
+    protected Span<byte> GetBoxSlotSpan(int box, int slot) => BoxBuffer.Slice(GetBoxSlotOffset(box, slot), SIZE_BOXSLOT);
+
+    /// <summary>
+    /// Gets the exact raw byte slice for the flat box slot <paramref name="index"/>, including any slot-adjacent footer bytes.
+    /// </summary>
+    protected Span<byte> GetBoxSlotSpan(int index) => BoxBuffer.Slice(GetBoxSlotOffset(index), SIZE_BOXSLOT);
+
     public PKM GetBoxSlotAtIndex(int box, int slot) => GetBoxSlot(GetBoxSlotOffset(box, slot));
 
     public void GetBoxSlotFromIndex(int index, out int box, out int slot)
@@ -575,14 +803,108 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
         return GetBoxSlotOffset(box, slot);
     }
 
-    public void SetBoxSlotAtIndex(PKM pk, int box, int slot, EntityImportSettings settings = default)
-        => SetBoxSlot(pk, BoxBuffer[GetBoxSlotOffset(box, slot)..], settings);
+    /// <summary>
+    /// Copies the raw at-rest bytes for the box slot at (<paramref name="box"/>, <paramref name="slot"/>) into <paramref name="dest"/> without decrypting or modifying them.
+    /// </summary>
+    public void GetBoxSlotRaw(int box, int slot, Span<byte> dest)
+        => GetBoxSlotSpan(box, slot).CopyTo(dest);
 
-    public void SetBoxSlotAtIndex(PKM pk, int index, EntityImportSettings settings = default)
-        => SetBoxSlot(pk, BoxBuffer[GetBoxSlotOffset(index)..], settings);
+    /// <summary>
+    /// Copies the raw at-rest bytes for the flat box slot <paramref name="index"/> into <paramref name="dest"/> without decrypting or modifying them.
+    /// </summary>
+    public void GetBoxSlotRaw(int index, Span<byte> dest)
+        => GetBoxSlotSpan(index).CopyTo(dest);
+
+    /// <summary>
+    /// Writes raw at-rest bytes directly into the box slot at (<paramref name="box"/>, <paramref name="slot"/>) without entity adaptation, conditioning, or re-encryption.
+    /// </summary>
+    public void SetBoxSlotRaw(ReadOnlySpan<byte> data, int box, int slot)
+    {
+        data[..SIZE_BOXSLOT].CopyTo(GetBoxSlotSpan(box, slot));
+        State.Edited = true;
+    }
+
+    /// <summary>
+    /// Writes raw at-rest bytes directly into the flat box slot <paramref name="index"/> without entity adaptation, conditioning, or re-encryption.
+    /// </summary>
+    public void SetBoxSlotRaw(ReadOnlySpan<byte> data, int index)
+    {
+        data[..SIZE_BOXSLOT].CopyTo(GetBoxSlotSpan(index));
+        State.Edited = true;
+    }
+
+    /// <summary>
+    /// Writes <paramref name="pk"/> to the box slot at (<paramref name="box"/>, <paramref name="slot"/>) according to <paramref name="settings"/>,
+    /// returning bitflags describing any automatic modifications applied.
+    /// </summary>
+    public EntityWriteChanges SetBoxSlotAtIndex(PKM pk, int box, int slot, EntityImportSettings settings = default)
+    {
+        // In unified storage saves (e.g. LGPE), party members live inside BoxBuffer and are flagged with StorageSlotSource.Party1..6.
+        bool isParty = GetBoxSlotFlags(box, slot).IsParty() >= 0;
+        return WriteEntityToSlot(pk, BoxBuffer[GetBoxSlotOffset(box, slot)..], SlotWriteKind.Box, isParty, settings);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="pk"/> to the flat box slot <paramref name="index"/> according to <paramref name="settings"/>,
+    /// returning bitflags describing any automatic modifications applied.
+    /// </summary>
+    public EntityWriteChanges SetBoxSlotAtIndex(PKM pk, int index, EntityImportSettings settings = default)
+    {
+        GetBoxSlotFromIndex(index, out int box, out int slot);
+        return SetBoxSlotAtIndex(pk, box, slot, settings);
+    }
     #endregion
 
     #region Storage Manipulations
+
+    /// <summary>
+    /// Swaps two box slots verbatim at the raw byte level without decrypting, healing, or modifying their contents,
+    /// while updating any <see cref="SlotPointers"/> (such as Battle Teams or LGPE party pointers) that reference either slot.
+    /// </summary>
+    /// <returns>True if the swap succeeded (or was a no-op because both coordinates match); false if out of range or swap-protected/locked.</returns>
+    public virtual bool SwapBoxSlots(int box1, int slot1, int box2, int slot2)
+    {
+        if (!HasBox)
+            return false;
+        if ((uint)box1 >= BoxCount || (uint)box2 >= BoxCount)
+            return false;
+        if ((uint)slot1 >= BoxSlotCount || (uint)slot2 >= BoxSlotCount)
+            return false;
+
+        int index1 = (box1 * BoxSlotCount) + slot1;
+        int index2 = (box2 * BoxSlotCount) + slot2;
+        if (index1 == index2)
+            return true;
+
+        if (IsBoxSlotLocked(box1, slot1) || IsBoxSlotLocked(box2, slot2))
+            return false;
+        if (IsSlotSwapProtected(box1, slot1) || IsSlotSwapProtected(box2, slot2))
+            return false;
+
+        int size = SIZE_BOXSLOT;
+        Span<byte> temp = stackalloc byte[size];
+        var s1 = GetBoxSlotSpan(box1, slot1);
+        var s2 = GetBoxSlotSpan(box2, slot2);
+        s1.CopyTo(temp);
+        s2.CopyTo(s1);
+        temp.CopyTo(s2);
+
+        SlotPointerUtil.UpdateSwapSlot(index1, index2, SlotPointers);
+        State.Edited = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Swaps two box slots by flat storage index verbatim at the raw byte level.
+    /// </summary>
+    public bool SwapBoxSlots(int index1, int index2)
+    {
+        if ((uint)index1 >= SlotCount || (uint)index2 >= SlotCount)
+            return false;
+        GetBoxSlotFromIndex(index1, out int b1, out int s1);
+        GetBoxSlotFromIndex(index2, out int b2, out int s2);
+        return SwapBoxSlots(b1, s1, b2, s2);
+    }
 
     public bool MoveBox(int box, int insertBeforeBox)
     {
@@ -703,11 +1025,28 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
 
         SlotPointerUtil.UpdateRepointFrom(boxclone, BD, 0, SlotPointers);
 
-        var settings = EntityImportSettings.None;
+        // Permute raw box slot bytes verbatim so sorting never alters checksums, PP, depositor IDs, or slot footers.
+        int slotSize = SIZE_BOXSLOT;
+        var rawSnapshot = new byte[BD.Count * slotSize];
+        var originalIndex = new Dictionary<PKM, int>(BD.Count, ReferenceEqualityComparer.Instance);
+        for (int i = 0; i < BD.Count; i++)
+        {
+            GetBoxSlotRaw(i, rawSnapshot.AsSpan(i * slotSize, slotSize));
+            originalIndex[BD[i]] = i;
+        }
+
         for (int i = 0; i < boxclone.Length; i++)
         {
             var pk = boxclone[i];
-            SetBoxSlotAtIndex(pk, i, settings);
+            if (originalIndex.TryGetValue(pk, out int srcIndex))
+            {
+                if (srcIndex != i)
+                    SetBoxSlotRaw(rawSnapshot.AsSpan(srcIndex * slotSize, slotSize), i);
+            }
+            else
+            {
+                SetBoxSlotAtIndex(pk, i, EntityImportSettings.Verbatim);
+            }
         }
         return count;
     }
@@ -825,7 +1164,7 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
         return result;
     }
 
-    public bool SetPCBinary(ReadOnlySpan<byte> data)
+    public bool SetPCBinary(ReadOnlySpan<byte> data, EntityImportSettings settings = default)
     {
         int expectCount = SlotCount;
 
@@ -834,10 +1173,10 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
         if (IsRegionOverwriteProtected(start, expectCount))
             return false;
 
-        return SetConcatenatedBinary(data, expectCount);
+        return SetConcatenatedBinary(data, expectCount, start, settings);
     }
 
-    public bool SetBoxBinary(ReadOnlySpan<byte> data, int box)
+    public bool SetBoxBinary(ReadOnlySpan<byte> data, int box, EntityImportSettings settings = default)
     {
         int expectCount = BoxSlotCount;
 
@@ -846,10 +1185,10 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
         if (IsRegionOverwriteProtected(start, end))
             return false;
 
-        return SetConcatenatedBinary(data, expectCount, start);
+        return SetConcatenatedBinary(data, expectCount, start, settings);
     }
 
-    private bool SetConcatenatedBinary(ReadOnlySpan<byte> data, int expectCount, int start = 0)
+    private bool SetConcatenatedBinary(ReadOnlySpan<byte> data, int expectCount, int start = 0, EntityImportSettings settings = default)
     {
         var entryLength = SIZE_BOXSLOT;
         var expectLength = expectCount * entryLength;
@@ -865,9 +1204,15 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
             if (IsBoxSlotOverwriteProtected(ctr))
                 continue;
 
+            var src = data.Slice(i, entryLength);
+            if (settings.Resolve() == EntityImportFlags.None)
+            {
+                SetBoxSlotRaw(src, ctr++);
+                continue;
+            }
+
             // Rather than directly overwrite bytes, read and set.
             // This ensures Pokédex and other related data is properly updated, and also ensures checksums are properly set.
-            var src = data.Slice(i, entryLength);
             var arr = src.ToArray().AsMemory();
 
             // Prepare each slot to be interpreted as a PKM object; decrypt if needed.
@@ -876,7 +1221,7 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
             DecryptPKM(arr.Span);
 
             var pk = GetPKM(arr);
-            SetBoxSlotAtIndex(pk, ctr++);
+            SetBoxSlotAtIndex(pk, ctr++, settings);
         }
         return true;
     }

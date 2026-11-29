@@ -247,10 +247,19 @@ public sealed class SAV3RSBox : SaveFile, IGCSaveFile, IBoxDetailName, IBoxDetai
 
     protected override void DecryptPKM(Span<byte> data) => PokeCrypto.Decrypt3(data);
 
-    protected override void WriteSlotBox(PKM pk, Span<byte> data)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
-        base.WriteSlotBox(pk, data);
-        WriteUInt32LittleEndian(data[PokeCrypto.SIZE_3STORED..], pk.ID32); // assume from OT
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty)
+            changes |= HealPPForBox(pk);
+        return changes;
+    }
+
+    protected override void WriteSlotBox(PKM pk, Span<byte> data, bool raw = false)
+    {
+        base.WriteSlotBox(pk, data, raw);
+        if (!raw)
+            WriteUInt32LittleEndian(data[PokeCrypto.SIZE_3STORED..], pk.ID32); // assume from OT
     }
 
     public const int WP_WIDTH = 568;

@@ -30,4 +30,7 @@ public sealed class DisplaySettings
 
     [LocalizedDescription("Skips the context menu hotkey requirement and instead always presents the option to check legality of a slot.")]
     public bool SlotLegalityAlwaysVisible { get; set; }
+
+    [LocalizedDescription("Skips the context menu hotkey requirement and instead always presents the option to set a slot verbatim (without automatic fixes).")]
+    public bool SlotVerbatimAlwaysVisible { get; set; }
 }

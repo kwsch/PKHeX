@@ -1489,7 +1489,7 @@ public partial class SAVEditor : UserControl, ISlotViewer<PictureBox>, ISaveFile
         return choice switch
         {
             DialogResult.Yes => EntityImportSettings.All,
-            DialogResult.No => EntityImportSettings.None,
+            DialogResult.No => EntityImportSettings.Verbatim,
             _ => default,
         };
     }

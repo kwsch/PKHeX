@@ -148,8 +148,9 @@ public sealed class SlotChangeManager(SAVEditor se) : IDisposable
         }
 
         var mod = SlotUtil.GetDropModifier();
+        bool verbatim = SlotUtil.IsDropVerbatim();
         Drag.Info.Destination = info;
-        HandleDropPKM(pb, e, mod);
+        HandleDropPKM(pb, e, mod, verbatim);
     }
 
     private void HandleMovePKM(PictureBox pb, bool encrypt)
@@ -254,7 +255,7 @@ public sealed class SlotChangeManager(SAVEditor se) : IDisposable
         return true;
     }
 
-    private void HandleDropPKM(PictureBox pb, DragEventArgs? e, DropModifier mod)
+    private void HandleDropPKM(PictureBox pb, DragEventArgs? e, DropModifier mod, bool verbatim)
     {
         if (e?.Data?.GetData(DataFormats.FileDrop) is not string[] {Length: not 0} files)
         {
@@ -283,11 +284,12 @@ public sealed class SlotChangeManager(SAVEditor se) : IDisposable
         if (Drag.Info.Source is null) // external source
         {
             bool badDest = !dest!.CanWriteTo();
-            if (!TryLoadFiles(files, e, badDest))
+            if (!TryLoadFiles(files, e, badDest, verbatim))
                 WinFormsUtil.Alert(MessageStrings.MsgSaveSlotBadData);
         }
-        else if (!TrySetPKMDestination(pb, mod))
+        else if (!TrySetPKMDestination(pb, mod, verbatim))
         {
+            e.Effect = DragDropEffects.None;
             WinFormsUtil.Alert(MessageStrings.MsgSaveSlotEmpty);
         }
         Drag.Reset();
@@ -299,8 +301,9 @@ public sealed class SlotChangeManager(SAVEditor se) : IDisposable
     /// <param name="files">Files to load</param>
     /// <param name="e">Args</param>
     /// <param name="badDest">Destination slot disallows eggs/blanks</param>
+    /// <param name="verbatim">When true, writes the loaded entity verbatim without adaptation or slot conditioning.</param>
     /// <returns>True if loaded</returns>
-    private bool TryLoadFiles(ReadOnlySpan<string> files, DragEventArgs e, bool badDest)
+    private bool TryLoadFiles(ReadOnlySpan<string> files, DragEventArgs e, bool badDest, bool verbatim)
     {
         if (files.Length == 0)
             return false;
@@ -346,45 +349,34 @@ public sealed class SlotChangeManager(SAVEditor se) : IDisposable
             }
         }
 
-        Env.Slots.Set(Drag.Info.Destination!.Slot, pk);
+        var settings = verbatim ? EntityImportSettings.Verbatim : default;
+        Env.Slots.Set(Drag.Info.Destination!.Slot, pk, settings);
+        SE.UpdateUndoRedo();
         Debug.WriteLine(result.GetDisplayString(temp, sav.PKMType));
         return true;
     }
 
-    private bool TrySetPKMDestination(PictureBox pb, DropModifier mod)
+    private bool TrySetPKMDestination(PictureBox pb, DropModifier mod, bool verbatim)
     {
         var info = Drag.Info;
-        var pk = info.Source!.ReadCurrent();
-        var msg = Drag.Info.Destination!.CanWriteTo(pk);
-        if (msg != WriteBlockedMessage.None)
-            return false;
+        var source = info.Source!;
+        var dest = info.Destination!;
 
-        if (Drag.Info.Source is not null)
-            TrySetPKMSource(mod);
-
-        // Copy from temp to destination slot.
-        var type = info.IsDragSwap ? SlotTouchType.Swap : SlotTouchType.Set;
-        Env.Slots.Set(info.Destination!.Slot, pk, type);
-        Drag.ResetCursor(pb);
-        return true;
-    }
-
-    private bool TrySetPKMSource(DropModifier mod)
-    {
-        var info = Drag.Info;
-        var dest = info.Destination;
-        if (dest is null || mod == DropModifier.Clone)
-            return false;
-
-        if (dest.IsEmpty() || mod == DropModifier.Overwrite)
+        // Route all in-save drag/drop through atomic SlotEditor operations:
+        // - Same-kind swaps/clones operate on raw slot bytes (lossless, zero entity updates).
+        // - Cross-kind moves (e.g. Party <-> Box) apply SlotTransition unless verbatim is requested.
+        var result = mod switch
         {
-            Env.Slots.Delete(info.Source!.Slot);
-            return true;
-        }
+            DropModifier.Clone => Env.Slots.Clone(source.Slot, dest.Slot, verbatim),
+            DropModifier.Overwrite => Env.Slots.MoveOverwrite(source.Slot, dest.Slot, verbatim),
+            _ => Env.Slots.Swap(source.Slot, dest.Slot, verbatim),
+        };
 
-        var type = info.IsDragSwap ? SlotTouchType.Swap : SlotTouchType.Set;
-        var pk = dest.ReadCurrent();
-        Env.Slots.Set(Drag.Info.Source!.Slot, pk, type);
+        Drag.ResetCursor(pb);
+        if (result != SlotTouchResult.Success)
+            return false;
+
+        SE.UpdateUndoRedo();
         return true;
     }
 

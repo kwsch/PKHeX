@@ -18,7 +18,7 @@ public sealed class SAV7b : SAV_BEEF, ISaveBlock7b, IGameSync, IMysteryGiftStora
     public override int SIZE_PARTY => PokeCrypto.SIZE_6PARTY;
     public override int SIZE_BOXSLOT => PokeCrypto.SIZE_6PARTY;
     protected override PB7 GetBoxSlot(int offset) => GetDecryptedPKM(Data.Slice(offset, SIZE_PARTY).ToArray()); // party format in boxes!
-    protected override void WriteSlotBox(PKM pk, Span<byte> data) => pk.WriteEncryptedDataParty(data);
+    protected override void WriteSlotBox(PKM pk, Span<byte> data, bool raw = false) => WriteSlotParty(pk, data, raw);
 
     public override PB7 GetDecryptedPKM(Memory<byte> data)
     {
@@ -96,13 +96,25 @@ public sealed class SAV7b : SAV_BEEF, ISaveBlock7b, IGameSync, IMysteryGiftStora
 
     public bool FixStoragePreWrite() => Blocks.Storage.CompressStorage();
 
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        // LGPE stores full party format in all box slots; ensure party stats are populated.
+        var changes = base.ConditionForSlot(pk, isParty: true);
+        if (!isParty && pk is PB7 { IsStarter: false } pb7)
+        {
+            byte prevSpirit = pb7.Spirit;
+            byte prevMood = pb7.Mood;
+            pb7.ResetSpiritMood();
+            if (pb7.Spirit != prevSpirit || pb7.Mood != prevMood)
+                changes |= EntityWriteChanges.FormOrMoodReset;
+        }
+        return changes;
+    }
+
     protected override void SetPKM(PKM pk, bool isParty = false)
     {
         var pb7 = (PB7)pk;
         // Apply to this Save File
-        if (!isParty && !pb7.IsStarter)
-            pb7.ResetSpiritMood();
-
         pb7.UpdateHandler(this);
         pb7.RefreshChecksum();
     }
@@ -118,7 +130,6 @@ public sealed class SAV7b : SAV_BEEF, ISaveBlock7b, IGameSync, IMysteryGiftStora
 
     public override int GetPartyOffset(int slot) => Blocks.Storage.GetPartyOffset(slot);
     public override int PartyCount { get => Blocks.Storage.PartyCount; protected set => Blocks.Storage.PartyCount = value; }
-    protected override void SetPartyValues(PKM pk, bool isParty) => base.SetPartyValues(pk, true);
 
     public override StorageSlotSource GetBoxSlotFlags(int index)
     {

@@ -334,17 +334,29 @@ public abstract class SAV3 : SaveFile, ILangDeviantSave, IEventFlag37, IBoxDetai
 
     public static bool IsMail(int itemID) => (uint)(itemID - 121) <= (132 - 121);
 
-    protected sealed override void SetPartyValues(PKM pk, bool isParty)
+    protected sealed override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
     {
+        var changes = base.ConditionForSlot(pk, isParty);
         if (pk is not PK3 p3)
-            return;
+            return changes;
 
         // If no mail ID is set, ensure it is set to 0xFF for party and 0x00 for box format.
         // Box format doesn't store this value, but set it anyway for clarity.
         if (!IsMail(p3.HeldItem))
-            p3.HeldMailID = isParty ? (sbyte)-1 : (sbyte)0;
+        {
+            sbyte expect = isParty ? (sbyte)-1 : (sbyte)0;
+            if (p3.HeldMailID != expect)
+            {
+                p3.HeldMailID = expect;
+                changes |= EntityWriteChanges.SlotFormatAdjusted;
+            }
+        }
 
-        base.SetPartyValues(pk, isParty);
+        // Gen 3 heals move PP when depositing into a PC Box.
+        if (!isParty)
+            changes |= HealPPForBox(pk);
+
+        return changes;
     }
 
     public sealed override string OT

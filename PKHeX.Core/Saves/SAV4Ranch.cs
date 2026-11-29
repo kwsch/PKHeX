@@ -185,7 +185,22 @@ public sealed class SAV4Ranch : BulkStorage, ISaveFileRevision
         WriteSlotBox(rk, data);
     }
 
-    protected override void WriteSlotBox(PKM pk, Span<byte> data)
+    protected override EntityWriteChanges ConditionForSlot(PKM pk, bool isParty)
+    {
+        var changes = base.ConditionForSlot(pk, isParty);
+        if (!isParty)
+            changes |= HealPPForBox(pk);
+
+        if (pk is RK4 { OwnershipType: RanchOwnershipType.None } rk4 && !pk.Data.SequenceEqual(BlankPKM.Data))
+        {
+            // Pokémon without an Ownership type get erased when the save is loaded. Hayley is considered 'default'.
+            rk4.OwnershipType = RanchOwnershipType.Hayley;
+            changes |= EntityWriteChanges.SlotFormatAdjusted;
+        }
+        return changes;
+    }
+
+    protected override void WriteSlotBox(PKM pk, Span<byte> data, bool raw = false)
     {
         if (pk is not RK4 rk4)
         {
@@ -193,11 +208,7 @@ public sealed class SAV4Ranch : BulkStorage, ISaveFileRevision
             return;
         }
 
-        bool isBlank = pk.Data.SequenceEqual(BlankPKM.Data);
-        if (!isBlank && rk4.OwnershipType == RanchOwnershipType.None)
-            rk4.OwnershipType = RanchOwnershipType.Hayley; // Pokémon without an Ownership type get erased when the save is loaded. Hayley is considered 'default'.
-
-        base.WriteSlotBox(rk4, data);
+        base.WriteSlotBox(rk4, data, raw);
     }
 
     private void UpdateMetadata(int pkEnd)
