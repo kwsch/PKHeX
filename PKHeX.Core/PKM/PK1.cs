@@ -185,8 +185,18 @@ public sealed class PK1 : GBPKML, IPersonalType
 
     public PK7 ConvertToPK7()
     {
-        var rnd = Util.Rand;
         var (version, lang) = EntityConverter.Bank.StartTransfer(this);
+        return ConvertToPK7(version, lang);
+    }
+
+    public PK7 ConvertToPK7(GameVersion version, int lang)
+    {
+        if (version.IsGen2())
+            return ConvertToPK2().ConvertToPK7(version, lang);
+
+        var rnd = Util.Rand;
+
+        // Don't fully trust the input arguments.
         if ((lang == 1) != Japanese)
             lang = Japanese ? 1 : 2;
         if (version == GameVersion.BU && !Japanese)

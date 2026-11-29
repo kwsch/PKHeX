@@ -150,8 +150,16 @@ public sealed class PK2 : GBPKML, ICaughtData2
 
     public PK7 ConvertToPK7()
     {
-        var rnd = Util.Rand;
         var (version, lang) = EntityConverter.Bank.StartTransfer(this);
+        return ConvertToPK7(version, lang);
+    }
+
+    public PK7 ConvertToPK7(GameVersion version, int lang)
+    {
+        if (version.IsGen1())
+            return ConvertToPK1().ConvertToPK7(version, lang);
+
+        var rnd = Util.Rand;
         var pi = PersonalTable.SM[Species];
         var currentLevel = Experience.GetLevel(EXP, pi.EXPGrowth);
         int ability = TransporterLogic.IsHiddenDisallowedVC2(Species) ? 0 : 2; // Hidden
