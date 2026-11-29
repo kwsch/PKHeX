@@ -211,19 +211,6 @@ public abstract class GBPKM : PKM
         return (int)LanguageID.English;
     }
 
-    /// <summary>
-    /// Tries to guess the source language ID when transferred to future generations (7+)
-    /// </summary>
-    /// <param name="destLanguage">Destination language ID</param>
-    /// <returns>Source language ID</returns>
-    protected int TransferLanguage(int destLanguage)
-    {
-        // if the Species name of the destination language matches the current nickname, transfer with that language.
-        if (IsSpeciesNameMatch(destLanguage))
-            return destLanguage;
-        return GuessedLanguage(destLanguage);
-    }
-
     public override void LoadStats(IBaseStat p, Span<ushort> stats)
     {
         var lv = CurrentLevel; // recalculate instead of checking Stat_Level

@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using static PKHeX.Core.EntityConverterResult;
-using static PKHeX.Core.GameVersion;
 
 namespace PKHeX.Core;
 
@@ -34,22 +33,9 @@ public static class EntityConverter
     public static IHomeStorage HOME { get; set; } = new HomeStorageFacade();
 
     /// <summary>
-    /// Default source game for trading from PK2 to PK7.
+    /// Responsible for converting a <see cref="PKM"/> to <see cref="PK7"/> via Bank's Transporter.
     /// </summary>
-    public static GameVersion VirtualConsoleSourceGen1
-    {
-        get;
-        set => field = (value is RD or BU or GN or YW) ? value : RD;
-    } = RD;
-
-    /// <summary>
-    /// Default source game for trading from PK2 to PK7.
-    /// </summary>
-    public static GameVersion VirtualConsoleSourceGen2
-    {
-        get;
-        set => field = (value is GD or SI or C) ? value : SI;
-    } = SI;
+    public static IBankStorage Bank { get; set; } = new BankStorageFacade();
 
     /// <summary>
     /// Retain the Met Date when transferring from Gen4 to Gen5.

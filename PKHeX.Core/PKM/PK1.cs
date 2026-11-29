@@ -183,8 +183,7 @@ public sealed class PK1 : GBPKML, IPersonalType
     public PK7 ConvertToPK7()
     {
         var rnd = Util.Rand;
-        var lang = TransferLanguage(RecentTrainerCache.Language);
-        var version = EntityConverter.VirtualConsoleSourceGen1;
+        var (version, lang) = EntityConverter.Bank.StartTransfer(this);
         if ((lang == 1) != Japanese)
             lang = Japanese ? 1 : 2;
         if (version == GameVersion.BU && !Japanese)
