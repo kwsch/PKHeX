@@ -71,6 +71,15 @@ public static class ReflectUtil
             ;
     }
 
+    public static IEnumerable<string> GetPropertiesStartWithPrefixWrite([DynamicallyAccessedMembers(PublicProperties | NonPublicProperties)] Type type, string prefix)
+    {
+        return type.GetTypeInfo().GetAllTypeInfo().SelectMany(GetAllProperties)
+                .Where(p => p.Name.StartsWith(prefix, StringComparison.Ordinal) && p.CanWritePublic())
+                .Select(p => p.Name)
+                .Distinct()
+            ;
+    }
+
     public static IEnumerable<string> GetPropertiesCanWritePublic([DynamicallyAccessedMembers(PublicProperties | NonPublicProperties)] Type type)
     {
         return GetAllPropertyInfoCanWritePublic(type).Select(p => p.Name)

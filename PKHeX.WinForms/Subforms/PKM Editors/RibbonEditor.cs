@@ -55,7 +55,7 @@ public partial class RibbonEditor : Form
 
         var none = GameInfo.GetStrings(Main.CurrentLanguage).Move[0];
         var ds = new List<ComboItem>(1 + count) { new(none, AffixedRibbon.None) };
-        var list = Enumerable.Range(0, count).Select(GetComboItem).OrderBy(z => z.Text);
+        var list = Enumerable.Range(0, count).Select(GetComboItem).OrderBy(z => z.Text, StringComparer.CurrentCulture);
         ds.AddRange(list);
 
         CB_Affixed.InitializeBinding();
@@ -101,7 +101,7 @@ public partial class RibbonEditor : Form
         var otherList = RibbonInfo.GetRibbonInfo(clone);
         var preferred = riblist
             .OrderBy(z => GetSortOrder(z.Name, dict, otherList))
-            .ThenBy(z => RibbonStrings.GetName(z.Name));
+            .ThenBy(z => RibbonStrings.GetName(z.Name), StringComparer.CurrentCulture);
 
         foreach (var rib in preferred)
         {

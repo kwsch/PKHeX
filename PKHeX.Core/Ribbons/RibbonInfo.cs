@@ -51,10 +51,13 @@ public sealed class RibbonInfo
     /// Gets a list of all ribbons available for the entity and their state.
     /// </summary>
     [RequiresUnreferencedCode("Uses reflection to enumerate ribbon properties on PKM types.")]
-    public static List<RibbonInfo> GetRibbonInfo(PKM pk)
+    public static List<RibbonInfo> GetRibbonInfo(PKM pk, bool canWrite = true)
     {
+        var type = pk.GetType();
         var riblist = new List<RibbonInfo>();
-        var names = ReflectUtil.GetPropertiesStartWithPrefix(pk.GetType(), PropertyPrefix);
+        var names = canWrite
+            ? ReflectUtil.GetPropertiesStartWithPrefixWrite(type, PropertyPrefix)
+            : ReflectUtil.GetPropertiesStartWithPrefix(type, PropertyPrefix);
         foreach (var name in names)
         {
             var value = ReflectUtil.GetValue(pk, name);
