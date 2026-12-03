@@ -1,7 +1,26 @@
 PKHeX - By Kaphotics
 http://projectpokemon.org/pkhex/
 
-26/10/18 - New Update:
+26/12/02 - New Update:
+ - Legality:
+ - - Added: Legends: Z-A Spewpa and Vivillon encounter checks, including Poké Ball Vivillon's never-shiny behavior.
+ - - Added: Pokéwalker PP glitch legality recognition. Thanks @SnorlaxMonster & @Lusamine !
+ - - Added: Pokémon GO ball legality restrictions for GO Pass, Special Research, and Wild Area 2026 encounters.
+ - - Fixed: Gen3 egg shiny generation and legality checks now account for final trainer IDs and eggs traded before hatching.
+ - - Fixed: Pokémon GO-origin HOME language checks now account for the expanded language range.
+ - - Fixed: Gen9 HOME matching now handles zeroed height/weight data correctly.
+ - - Fixed: AV/GV legality messages now display the correct stat names. Thanks @SanteeMarcel !
+ - Added: Converting from Gen1/2 Virtual Console now has Program Settings for configuring trainer profiles for inferring preferred source game.
+ - Added: Gen4 HG/SS Safari Zone editor with area visualizer and click-to-edit object placement. Thanks @sora10pls & @Lusamine !
+ - Added: Gen6/7/8 Battle Box/Team unlock actions.
+ - Added: Gen9 Legends: Z-A item pouch unlock flags, including Mega Stone category support.
+ - Changed: Slot read/write interactions now more flexible with user settings, and verbatim writes (CTRL-SHIFT).
+ - Fixed: Gen3 FR/LG virtual console item storage now allows Meteorite. Thanks @darknut !
+ - Fixed: PK2-to-Gen3–6 conversion now fails cleanly instead of hanging; added safeguards for malformed HOME PKH parsing. Thanks -IceBerg- !
+ - Fixed: Calendar handling now falls back to a Gregorian calendar when the user's locale cannot represent save-supported dates through 2099.
+ - Changed: Translations updated. Thanks @Ka-n00b & @Lusamine !
+
+26/10/18 - New Update: (96793) [13682162]
  - Legality:
  - - Added: FireRed/LeafGreen Virtual Console transfer to HOME now recognized.
  - - Added: FireRed/LeafGreen Virtual Console legality checks enhanced (mostly around breeding egg move exclusivity).
