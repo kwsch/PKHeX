@@ -23,7 +23,7 @@ PKHeX demande des fichiers de sauvegarde qui ne sont pas chiffrés par des clés
 
 ## Capture d'écran
 
-![Fenêtre principale](https://i.imgur.com/CpUzqmY.png)
+![Fenêtre principale](https://i.imgur.com/758t3k7.png)
 
 ## Compilation
 

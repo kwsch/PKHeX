@@ -24,7 +24,7 @@ PKHeXは、本体固有のキーで暗号化されていないセーブファイ
 
 ## スクリーンショット
 
-![Main Window](https://i.imgur.com/pIHdoTp.png)
+![Main Window](https://i.imgur.com/YHnc2gy.png)
 
 ## ビルド
 

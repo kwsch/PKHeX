@@ -24,7 +24,7 @@ PKHeX si aspetta file di salvataggio non criptati con le chiavi specifiche della
 
 ## Screenshots
 
-![Main Window](https://i.imgur.com/vrWs9Xq.png)
+![Main Window](https://i.imgur.com/RBD9qbW.png)
 
 ## Building
 
