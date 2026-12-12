@@ -17,6 +17,10 @@ public sealed record EncounterSlot8(EncounterArea8 Parent, ushort Species, byte 
     public bool IsShiny => false;
     ushort ILocation.EggLocation => 0;
 
+    // Indicates which table the encounter came from. Symbols encounters appear in the overworld with models and have disjointed shiny/u32-seed rolls.
+    public bool IsSymbol => Parent.PermitCrossover;
+    // otherwise, is a Hidden encounter, which is generated via the global RNG and not a detectable correlation.
+
     public string Name => $"Wild Encounter ({Version})";
     public string LongName => $"{Name} [{Type}] - {Weather.ToString().Replace("_", string.Empty)}";
     public GameVersion Version => Parent.Version;
@@ -71,8 +75,7 @@ public sealed record EncounterSlot8(EncounterArea8 Parent, ushort Species, byte 
         SetPINGA(pk, criteria, pi);
         EncounterUtil.SetEncounterMoves(pk, Version, LevelMin);
 
-        bool symbol = Parent.PermitCrossover;
-        if (!symbol && Location is 30 or 54 && (Weather & AreaWeather8.Fishing) == 0)
+        if (!IsSymbol && Location is (30 or 54) && (Weather & AreaWeather8.Fishing) == 0)
             pk.RibbonMarkCurry = true;
 
         if (Weather is AreaWeather8.Heavy_Fog && EncounterArea8.IsBoostedArea60Fog(Location))
@@ -92,7 +95,6 @@ public sealed record EncounterSlot8(EncounterArea8 Parent, ushort Species, byte 
 
     private void SetPINGA(PK8 pk, in EncounterCriteria criteria, PersonalInfo8SWSH pi)
     {
-        bool symbol = Parent.PermitCrossover;
         pk.RefreshAbility(criteria.GetAbilityFromNumber(Ability));
         pk.Nature = pk.StatAlignment = criteria.GetNature();
         pk.Gender = criteria.GetGender(pi);
@@ -109,14 +111,13 @@ public sealed record EncounterSlot8(EncounterArea8 Parent, ushort Species, byte 
             criteria.SetRandomIVs(pk);
             return;
         }
-        // Don't bother honoring shiny state.
-        var c = symbol ? EncounterCriteria.Unrestricted : criteria;
-        Overworld8RNG.ApplyDetails(pk, c, Shiny.Random);
+        var shiny = Shiny == Shiny.Random && IsSymbol ? Overworld8RNG.SymbolOverworld : Shiny;
+        Overworld8RNG.ApplyDetails(pk, criteria, shiny, GetFlawlessIVCount(pk.MetLevel));
     }
 
     public OverworldCorrelation8Requirement GetRequirement(PKM pk)
     {
-        if (Parent.PermitCrossover)
+        if (IsSymbol)
             return MustHave; // symbol walking overworld
 
         bool curry = pk is IRibbonSetMark8 {RibbonMarkCurry: true} || (pk.Species == (int)Core.Species.Shedinja && pk is IRibbonSetAffixed { AffixedRibbon:(int)RibbonIndex.MarkCurry});
@@ -150,7 +151,7 @@ public sealed record EncounterSlot8(EncounterArea8 Parent, ushort Species, byte 
         if (metLevel < LevelMax)
             return none;
 
-        if (Parent.PermitCrossover)
+        if (IsSymbol)
             return any023; // Symbol
         if ((Weather & AreaWeather8.Fishing) != 0)
             return any023; // Fishing

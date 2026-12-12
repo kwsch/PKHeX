@@ -11,10 +11,15 @@ namespace PKHeX.Core;
 /// </remarks>
 public static class Overworld8RNG
 {
-    public static void ApplyDetails(PK8 pk, in EncounterCriteria criteria, Shiny shiny = Shiny.FixedValue, int flawless = -1, int maxAttempts = 70_000)
+    /// <summary>
+    /// Symbol encounters appear on the overworld with a determined shiny state and seed, to then be generated from when encountered.
+    /// </summary>
+    internal const Shiny SymbolOverworld = Shiny.FixedValue;
+
+    public static void ApplyDetails(PK8 pk, in EncounterCriteria criteria, Shiny shiny = SymbolOverworld, int flawless = -1, int maxAttempts = 700_000)
     {
-        if (shiny == Shiny.FixedValue)
-            shiny = criteria.Shiny is Shiny.Random or Shiny.Never ? Shiny.Never : criteria.Shiny;
+        if (shiny == SymbolOverworld)
+            shiny = criteria.Shiny is Shiny.Never ? Shiny.Never : criteria.Shiny;
         if (flawless == -1)
             flawless = 0;
 
@@ -55,7 +60,7 @@ public static class Overworld8RNG
             if (shiny == Shiny.AlwaysStar && type != Shiny.AlwaysStar)
                 return false;
         }
-        if (shiny is Shiny.Random && criteria.IsSpecifiedShiny() && !criteria.IsSatisfiedShiny(GetShinyXor(pid, pk.ID32), 16))
+        if (shiny is Shiny.Random && criteria.IsSpecifiedShiny() && !criteria.IsSatisfiedShiny(xor, 16))
             return false;
         pk.PID = pid;
 
@@ -101,13 +106,13 @@ public static class Overworld8RNG
         _ => Shiny.Never,
     };
 
-    public static bool ValidateOverworldEncounter(PKM pk, Shiny shiny = Shiny.FixedValue, int flawless = -1)
+    public static bool ValidateOverworldEncounter(PKM pk, Shiny shiny = SymbolOverworld, int flawless = -1)
     {
         var seed = GetOriginalSeed(pk);
         return ValidateOverworldEncounter(pk, seed, shiny, flawless);
     }
 
-    public static bool ValidateOverworldEncounter(PKM pk, uint seed, Shiny shiny = Shiny.FixedValue, int flawless = -1)
+    public static bool ValidateOverworldEncounter(PKM pk, uint seed, Shiny shiny = SymbolOverworld, int flawless = -1)
     {
         // is the seed Xoroshiro determined, or just truncated state?
         if (seed == uint.MaxValue)

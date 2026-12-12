@@ -136,7 +136,7 @@ public sealed record EncounterStatic8(GameVersion Version = GameVersion.SWSH)
                 criteria.SetRandomIVs(pk, FlawlessIVCount);
             return;
         }
-        var shiny = Shiny == Shiny.Random ? Shiny.FixedValue : Shiny;
+        var shiny = Shiny == Shiny.Random ? Overworld8RNG.SymbolOverworld : Shiny;
         Overworld8RNG.ApplyDetails(pk, criteria, shiny, FlawlessIVCount);
     }
 
