@@ -15,12 +15,22 @@ public static class MethodPokeSpot
     /// <param name="origin">Origin seed.</param>
     public static PokeSpotSetup IsValidActivation(byte slot, uint seed, out uint origin)
     {
-        // Forward call structure: depends on if Munchlax (10%) or Bonsly (30%) available to spawn
-        // 0: Origin
-        // 1: rand(003) == 0 - Activation
-        // w: rand(100) < [10 or 30 or 40] -- if neither available to spawn, skip.
-        // x: rand(100) encounter slot
-        // yz: pid
+        // Forward call structure:
+        // Step counter limit (>= 3000) spawns directly with no activation roll.
+        // Roll-triggered routines:
+        // Routine 0x802952CC (before Bonsly, or after catching it):
+        //   0: Origin
+        //   1: rand() % 3 == 0 - Activation
+        //   w: rand() % 100 < 10 - Munchlax roll (skipped if Munchlax is already at another spot)
+        //   x: rand() % 100 - encounter slot
+        //   yz: pid
+        // Routine 0x80295690 (while Bonsly is available):
+        //   0: Origin
+        //   1: rand() % 3 == 0 - Activation
+        //   d: rand() - discarded result
+        //   w: rand() % 100 < 30 (Bonsly) or < 40 (Munchlax) (0 if already at another spot)
+        //   x: rand() % 100 - encounter slot
+        //   yz: pid
 
         origin = 0;
         // wild
@@ -28,22 +38,33 @@ public static class MethodPokeSpot
         if (!IsSlotValid(slot, esv))
             return PokeSpotSetup.Invalid;
 
-        // Assume neither available to spawn.
-        var preSlot = XDRNG.Prev16(ref seed);
-        if (preSlot % 3 == 0)
+        // Assume neither available to spawn (routine 0x802952CC, Munchlax at another spot).
+        var pre1 = XDRNG.Prev16(ref seed);
+        if (pre1 % 3 == 0)
         {
             origin = XDRNG.Prev(seed);
             return PokeSpotSetup.Neither;
         }
 
-        // Assume only Munchlax available
-        if (preSlot % 100 < 10)
+        // Assume only Munchlax available (routine 0x802952CC).
+        var rareRoll = pre1 % 100;
+        if (rareRoll < 10)
             return PokeSpotSetup.Invalid;
-        preSlot = XDRNG.Prev16(ref seed);
-        if (preSlot % 3 == 0)
+        var pre2 = XDRNG.Prev16(ref seed);
+        if (pre2 % 3 == 0)
         {
             origin = XDRNG.Prev(seed);
             return PokeSpotSetup.Munchlax;
+        }
+
+        // Assume Bonsly available (routine 0x80295690; pre2 is a discarded RNG call).
+        if (rareRoll < 30)
+            return PokeSpotSetup.Invalid;
+        var pre3 = XDRNG.Prev16(ref seed);
+        if (pre3 % 3 == 0)
+        {
+            origin = XDRNG.Prev(seed);
+            return PokeSpotSetup.Bonsly;
         }
 
         return PokeSpotSetup.Invalid;
@@ -109,10 +130,14 @@ public static class MethodPokeSpot
         var reg = seeds[..count];
         foreach (var seed in reg)
         {
-            // check for valid encounter slot info
-            if (IsValidActivation(slot, seed, out origin) == PokeSpotSetup.Invalid)
+            // Check for valid encounter slot roll immediately before the PID.
+            // Earlier calls cannot be required because the 3000-step counter limit spawns without an activation roll,
+            // and when Munchlax is at another spot the rare roll is skipped too.
+            var esv = (seed >> 16) % 100;
+            if (!IsSlotValid(slot, esv))
                 continue;
 
+            origin = XDRNG.Prev(seed);
             return true;
         }
         origin = 0;
@@ -351,15 +376,15 @@ public static class MethodPokeSpot
     /// <returns>
     /// A byte representing the slot number:
     /// <list type="bullet">
-    ///   <item><description>0 if <paramref name="esv"/> is less than 50.</description></item>
-    ///   <item><description>1 if <paramref name="esv"/> is between 50 (inclusive) and 85 (exclusive).</description></item>
-    ///   <item><description>2 if <paramref name="esv"/> is 85 or greater.</description></item>
+    ///   <item><description>0 if <paramref name="esv"/> is 50 or less.</description></item>
+    ///   <item><description>1 if <paramref name="esv"/> is between 51 and 85 (inclusive).</description></item>
+    ///   <item><description>2 if <paramref name="esv"/> is 86 or greater.</description></item>
     /// </list>
     /// </returns>
     public static byte GetSlot(uint esv) => esv switch
     {
-        < 50 => 0,
-        < 85 => 1,
+        <= 50 => 0,
+        <= 85 => 1,
         _ => 2,
     };
 
@@ -426,9 +451,12 @@ public enum PokeSpotSetup : byte
     Neither,
 
     /// <summary>
-    /// Munchlax is not available to spawn; either not unlocked or already at another PokéSpot.
+    /// Only Munchlax is available to spawn.
     /// </summary>
     Munchlax,
 
-    // No need to differentiate Bonsly from Munchlax, as having only Bonsly available is less forgiving odds (30%) than having only Munchlax (10%) available.
+    /// <summary>
+    /// Bonsly is available to spawn (routine with an extra discarded RNG call).
+    /// </summary>
+    Bonsly,
 }

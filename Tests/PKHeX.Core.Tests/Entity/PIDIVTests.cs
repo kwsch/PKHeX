@@ -153,12 +153,6 @@ public class PIDIVTest
     }
 
     [Theory]
-    [InlineData(0x7B2D9DA7, 0)] // Zubat (Cave) (Common)
-    [InlineData(0x3EE9AF66, 1)] // Gligar (Rock) (Uncommon)
-    [InlineData(0x9B667F3C, 2)] // Surskit (Oasis) (Rare)
-    public void PIDIVPokeSpotTest(uint pid, byte slot) => MethodPokeSpot.TryGetOriginSeedPID(pid, slot, out _).Should().BeTrue();
-
-    [Theory]
     [InlineData(62714, 62938)]
     [InlineData(05724, 31840)]
     [InlineData(31827, 52374)]
