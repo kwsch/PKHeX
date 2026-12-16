@@ -93,7 +93,7 @@ public sealed record EncounterStatic3(ushort Species, byte Level, GameVersion Ve
             return (int)LanguageID.Japanese;
 
         // Deoxys for Emerald was not available for Japanese games.
-        if (Species is (ushort)Core.Species.Deoxys && tr.Language == 1)
+        if (Species is (ushort)Core.Species.Deoxys && Version == GameVersion.E && tr.Language == 1)
             return (int)LanguageID.English;
 
         return (int)Language.GetSafeLanguage3((LanguageID)tr.Language);
