@@ -190,11 +190,15 @@ public static class MethodH
 
     public static bool IsEncounterCheckApplicable(SlotType3 type) => type is Rock_Smash; // Fishing can use Sticky/Suction along with Friendship boost.
 
+    // FRLG uses a separate RNG for the Rock Smash activation roll. The main RNG starts at the slot roll.
+    public static bool IsEncounterCheckApplicable<T>(T enc) where T : IEncounterSlot3
+        => IsEncounterCheckApplicable(enc.Type) && enc is not IVersion { Version: GameVersion.FR or GameVersion.LG };
+
     /// <inheritdoc cref="MethodK.SkipToLevelRand{T}"/>
     public static uint SkipToLevelRand<T>(T enc, uint seed)
         where T : IEncounterSlot3
     {
-        if (enc.Type is Rock_Smash)
+        if (IsEncounterCheckApplicable(enc))
             return LCRNG.Next3(seed); // Proc, ESV, level.
         if (enc.Type.IsFishingRodType())
             return LCRNG.Next2(seed); // ESV, level.
@@ -224,7 +228,7 @@ public static class MethodH
     private static bool CheckEncounterActivation<T>(T enc, ref uint seed, ref LeadRequired _)
         where T : IEncounterSlot3
     {
-        if (enc.Type is Rock_Smash)
+        if (IsEncounterCheckApplicable(enc))
             return IsRockSmashPossible(enc.AreaRate, ref seed);
         if (enc.Type.IsFishingRodType())
             return true; // can just wait and trigger after hooking.

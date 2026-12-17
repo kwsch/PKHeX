@@ -13,7 +13,7 @@ public static class GenerateMethodH
         var id32 = pk.ID32;
         var gr = pi.Gender;
         var (min, max) = SlotMethodH.GetRange(enc.Type, enc.SlotNumber);
-        bool checkProc = MethodH.IsEncounterCheckApplicable(enc.Type);
+        bool checkProc = MethodH.IsEncounterCheckApplicable(enc);
         bool checkLevel = criteria.IsSpecifiedLevelRange() && enc.IsLevelWithinRange(criteria);
         bool filterIVs = criteria.IsSpecifiedIVs(2);
 
