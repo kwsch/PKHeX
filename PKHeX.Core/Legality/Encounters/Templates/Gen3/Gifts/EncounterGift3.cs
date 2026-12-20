@@ -203,6 +203,8 @@ public sealed record EncounterGift3 : IEncounterable, IEncounterMatch, IMoveset,
 
         var gr = pi.Gender;
         uint idXor = pk.TID16 ^ (uint)pk.SID16;
+        int ctr = 0;
+        const int max = 100_000;
         while (true)
         {
             uint seed = Util.Rand32();
@@ -215,10 +217,13 @@ public sealed record EncounterGift3 : IEncounterable, IEncounterMatch, IMoveset,
                 _ when Method is Method_2 => GetMethod2(ref seed),
                 _ => GetRegular(ref seed),
             };
-            if (criteria.IsSpecifiedNature() && !criteria.IsSatisfiedNature(pid))
-                continue; // try again
-            if (criteria.IsSpecifiedGender() && !criteria.IsSatisfiedGender(EntityGender.GetFromPIDAndRatio(pid, gr)))
-                continue;
+            if (++ctr < max)
+            {
+                if (criteria.IsSpecifiedNature() && !criteria.IsSatisfiedNature(pid))
+                    continue; // try again
+                if (criteria.IsSpecifiedGender() && !criteria.IsSatisfiedGender(EntityGender.GetFromPIDAndRatio(pid, gr)))
+                    continue;
+            }
 
             pk.PID = pid;
             pk.IV32 = ClassicEraRNG.GetSequentialIVs(ref seed);
@@ -367,7 +372,9 @@ public sealed record EncounterGift3 : IEncounterable, IEncounterMatch, IMoveset,
 
     private uint GetSaneSeed(uint seed) => Method switch
     {
-        BACD_RBCD => Math.Clamp(seed, 0, 213), // Binary Coded Decimal hh:mm:ss timestamp digit sum from RTC
+        BACD_RBCD when OriginalTrainerGender is GiftGender3.RandD3_0 => GetRandomBerryFixSeed(seed, 0),
+        BACD_RBCD when OriginalTrainerGender is GiftGender3.RandD3_1 => GetRandomBerryFixSeed(seed, 1),
+        BACD_RBCD => seed % 214, // Binary Coded Decimal hh:mm:ss timestamp digit sum from RTC
         BACD_TA when Species is (ushort)Core.Species.Jirachi
             => LCRNG.Next2(seed & 0xFFFF), // table rand, but table result identical
         BACD_TA or BACD_TS // shiny depends on encounter
