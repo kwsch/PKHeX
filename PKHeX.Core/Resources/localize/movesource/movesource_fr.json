@@ -17,5 +17,5 @@
     "EggInheritedTutor": "Capacité tuteur héritée.",
     "EggInvalid": "Capacité Œuf non attendue.",
     "EggLevelUp": "Capacité héritée apprise par montée de niveau.",
-    "LevelUpSuffix": " @ niv {0}"
+    "LevelUpSuffix": " @ N. {0}"
 }
