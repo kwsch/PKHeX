@@ -61,7 +61,7 @@ public sealed record EncounterSlot8GO(ushort DayStart, ushort DayEnd, ushort Spe
             Ball.Master when pk.MetDate < new DateOnly(2023, 5, 21) => false,
             Ball.Strange when Type == PogoType.SpecialResearch && SpeciesCategory.IsSpecialPokemon(currentSpecies) => false,
             Ball.Strange when Type == PogoType.GOPass          && SpeciesCategory.IsSpecialPokemon(currentSpecies) && pk.MetDate > new DateOnly(2025, 11, 17) => false,
-            Ball.Strange when !IsValidWildAreaDate(pk.MetDate) => false,
+            Ball.Strange when BallRestrict != PogoBallRestriction.OnlySafari && !IsValidWildAreaDate(pk.MetDate) => false,
             _ => BallRestrict.IsValidBall(ball, Type, Flags)
         };
     }

@@ -104,7 +104,7 @@ public static class PogoExtensions
         public bool IsValidBall(Ball current, PogoType type, PogoFlags flags)
         {
             if (current is Master)
-                return ball.IsMasterBallUsable(type);
+                return ball.IsMasterBallUsable();
             if (current is TransferSafariBall)
                 return ball.IsSafariBallUsable(type, flags);
 
@@ -122,7 +122,7 @@ public static class PogoExtensions
             };
         }
 
-        public bool IsMasterBallUsable(PogoType type) => ball is not (Standard or StandardNoSafari or OnlyPoke or OnlyBeast);
+        public bool IsMasterBallUsable() => ball is not (Standard or StandardNoSafari or OnlyPoke or OnlyBeast);
 
         public bool IsSafariBallUsable(PogoType type, PogoFlags flags)
         {
