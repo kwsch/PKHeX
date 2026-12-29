@@ -13,6 +13,7 @@ public sealed class SaveBlockAccessor9ZA(SAV9ZA sav) : SCBlockAccessor
     public override IReadOnlyList<SCBlock> BlockInfo { get; } = sav.AllBlocks;
     public Box8 BoxInfo { get; } = new(sav, Block(sav, KBox));
     public Party9a PartyInfo { get; } = new(sav, Block(sav, KParty));
+    public Overworld9a Overworld { get; } = new(sav, BlockSafe(sav, KOverworld));
     public MyItem9a Items { get; } = new(sav, Block(sav, KItem));
     public MyStatus9a MyStatus { get; } = new(sav, Block(sav, KMyStatus));
     public BoxLayout9a BoxLayout { get; } = new(sav, Block(sav, KBoxLayout));
@@ -98,6 +99,7 @@ public sealed class SaveBlockAccessor9ZA(SAV9ZA sav) : SCBlockAccessor
     public const uint KFusedCalyrex = 0x916BCA9E; // unused
     private const uint KFieldItems = 0x2482AD60; // Stores grabbed status for each existing field item
     private const uint KOverworld = 0x5E8E1711; // object 0x28488
+    public const uint KOverworldVersion = 0xEA8121EB; // u8
     private const uint KLostBalls = 0xDD90CEEC; // (uint ID, uint count)[50] items
     public const uint KTimeSecondsPastMidnight = 0x7B70DA66; // f32
 
