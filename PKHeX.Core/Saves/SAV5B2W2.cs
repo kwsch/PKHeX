@@ -80,11 +80,19 @@ public sealed class SAV5B2W2 : SAV5, ISaveBlock5B2W2
 
     public const int KeyDataOffset = 0x7DC00; // 0x400, size 0xC8
 
-    protected override int ExtLink1Offset => 0x7E000; // 0x400
-    protected override int ExtLink2Offset => 0x7E400; // 0x400
+    public const int MysteryGiftBackup1Offset = 0x7E000; // 0x400
+    public const int MysteryGiftBackup2Offset = 0x7E400; // 0x400
+
+    protected override int ExtMysteryGiftBackup1Offset => MysteryGiftBackup1Offset;
+    protected override int ExtMysteryGiftBackup2Offset => MysteryGiftBackup2Offset;
 
     public override int MusicalDownloadSize => MusicalShow5.SIZE_B2W2;
-    public const int ExtUnk7E800 = 0x7E800; // Key System?
+
+    public const int MemoryLinkOffset = 0x7E800;
+    public const int MemoryLinkRegionSize = ExtUnkCRGF - MemoryLinkOffset; // 0x800
+
+    public Memory<byte> MemoryLinkData => Buffer.Slice(MemoryLinkOffset, MemoryLinkRegionSize);
+    public void SetMemoryLinkData(ReadOnlySpan<byte> data) => SetData(data, MemoryLinkOffset);
     public const int ExtUnkCRGF = 0x7F000; // [0..F] => checksum @ 0x10
 
     // B2/W2 have Pokéstar Studios and PWT DLC data too.

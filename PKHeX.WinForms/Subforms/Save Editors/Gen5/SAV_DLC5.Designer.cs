@@ -69,6 +69,9 @@ namespace PKHeX.WinForms
             B_Memory2Import = new System.Windows.Forms.Button();
             B_Memory1Export = new System.Windows.Forms.Button();
             B_Memory1Import = new System.Windows.Forms.Button();
+            Tab_MemoryLinkB2W2 = new System.Windows.Forms.TabPage();
+            B_MemoryLinkExport = new System.Windows.Forms.Button();
+            B_MemoryLinkImport = new System.Windows.Forms.Button();
             Tab_BattleTest = new System.Windows.Forms.TabPage();
             B_BattleTestExport = new System.Windows.Forms.Button();
             B_BattleTestImport = new System.Windows.Forms.Button();
@@ -83,6 +86,7 @@ namespace PKHeX.WinForms
             Tab_Pokestar.SuspendLayout();
             Tab_PWT.SuspendLayout();
             Tab_MemoryLink.SuspendLayout();
+            Tab_MemoryLinkB2W2.SuspendLayout();
             Tab_BattleTest.SuspendLayout();
             SuspendLayout();
             // 
@@ -176,6 +180,7 @@ namespace PKHeX.WinForms
             TC_Tabs.Controls.Add(Tab_Pokestar);
             TC_Tabs.Controls.Add(Tab_PWT);
             TC_Tabs.Controls.Add(Tab_MemoryLink);
+            TC_Tabs.Controls.Add(Tab_MemoryLinkB2W2);
             TC_Tabs.DrawMode = System.Windows.Forms.TabDrawMode.OwnerDrawFixed;
             TC_Tabs.ItemSize = new System.Drawing.Size(40, 128);
             TC_Tabs.Location = new System.Drawing.Point(0, 0);
@@ -482,7 +487,7 @@ namespace PKHeX.WinForms
             Tab_MemoryLink.Padding = new System.Windows.Forms.Padding(3);
             Tab_MemoryLink.Size = new System.Drawing.Size(527, 331);
             Tab_MemoryLink.TabIndex = 6;
-            Tab_MemoryLink.Text = "Memory Link";
+            Tab_MemoryLink.Text = "Mystery Gift Backup";
             Tab_MemoryLink.UseVisualStyleBackColor = true;
             // 
             // B_Memory2Export
@@ -491,7 +496,7 @@ namespace PKHeX.WinForms
             B_Memory2Export.Name = "B_Memory2Export";
             B_Memory2Export.Size = new System.Drawing.Size(120, 48);
             B_Memory2Export.TabIndex = 6;
-            B_Memory2Export.Text = "Export Slot 2";
+            B_Memory2Export.Text = "Export Backup 2";
             B_Memory2Export.UseVisualStyleBackColor = true;
             B_Memory2Export.Click += B_Memory2Export_Click;
             // 
@@ -501,7 +506,7 @@ namespace PKHeX.WinForms
             B_Memory2Import.Name = "B_Memory2Import";
             B_Memory2Import.Size = new System.Drawing.Size(120, 48);
             B_Memory2Import.TabIndex = 5;
-            B_Memory2Import.Text = "Import Slot 2";
+            B_Memory2Import.Text = "Import Backup 2";
             B_Memory2Import.UseVisualStyleBackColor = true;
             B_Memory2Import.Click += B_Memory2Import_Click;
             // 
@@ -511,7 +516,7 @@ namespace PKHeX.WinForms
             B_Memory1Export.Name = "B_Memory1Export";
             B_Memory1Export.Size = new System.Drawing.Size(120, 48);
             B_Memory1Export.TabIndex = 4;
-            B_Memory1Export.Text = "Export Slot 1";
+            B_Memory1Export.Text = "Export Backup 1";
             B_Memory1Export.UseVisualStyleBackColor = true;
             B_Memory1Export.Click += B_Memory1Export_Click;
             // 
@@ -521,9 +526,41 @@ namespace PKHeX.WinForms
             B_Memory1Import.Name = "B_Memory1Import";
             B_Memory1Import.Size = new System.Drawing.Size(120, 48);
             B_Memory1Import.TabIndex = 3;
-            B_Memory1Import.Text = "Import Slot 1";
+            B_Memory1Import.Text = "Import Backup 1";
             B_Memory1Import.UseVisualStyleBackColor = true;
             B_Memory1Import.Click += B_Memory1Import_Click;
+            // 
+            // Tab_MemoryLinkB2W2
+            // 
+            Tab_MemoryLinkB2W2.Controls.Add(B_MemoryLinkExport);
+            Tab_MemoryLinkB2W2.Controls.Add(B_MemoryLinkImport);
+            Tab_MemoryLinkB2W2.Location = new System.Drawing.Point(132, 4);
+            Tab_MemoryLinkB2W2.Name = "Tab_MemoryLinkB2W2";
+            Tab_MemoryLinkB2W2.Padding = new System.Windows.Forms.Padding(3);
+            Tab_MemoryLinkB2W2.Size = new System.Drawing.Size(527, 331);
+            Tab_MemoryLinkB2W2.TabIndex = 8;
+            Tab_MemoryLinkB2W2.Text = "Memory Link";
+            Tab_MemoryLinkB2W2.UseVisualStyleBackColor = true;
+            // 
+            // B_MemoryLinkExport
+            // 
+            B_MemoryLinkExport.Location = new System.Drawing.Point(368, 3);
+            B_MemoryLinkExport.Name = "B_MemoryLinkExport";
+            B_MemoryLinkExport.Size = new System.Drawing.Size(120, 48);
+            B_MemoryLinkExport.TabIndex = 2;
+            B_MemoryLinkExport.Text = "Export";
+            B_MemoryLinkExport.UseVisualStyleBackColor = true;
+            B_MemoryLinkExport.Click += B_MemoryLinkExport_Click;
+            // 
+            // B_MemoryLinkImport
+            // 
+            B_MemoryLinkImport.Location = new System.Drawing.Point(243, 3);
+            B_MemoryLinkImport.Name = "B_MemoryLinkImport";
+            B_MemoryLinkImport.Size = new System.Drawing.Size(120, 48);
+            B_MemoryLinkImport.TabIndex = 1;
+            B_MemoryLinkImport.Text = "Import";
+            B_MemoryLinkImport.UseVisualStyleBackColor = true;
+            B_MemoryLinkImport.Click += B_MemoryLinkImport_Click;
             // 
             // Tab_BattleTest
             // 
@@ -583,6 +620,7 @@ namespace PKHeX.WinForms
             Tab_Pokestar.ResumeLayout(false);
             Tab_PWT.ResumeLayout(false);
             Tab_MemoryLink.ResumeLayout(false);
+            Tab_MemoryLinkB2W2.ResumeLayout(false);
             Tab_BattleTest.ResumeLayout(false);
             ResumeLayout(false);
         }
@@ -604,6 +642,7 @@ namespace PKHeX.WinForms
         private System.Windows.Forms.TabPage Tab_PWT;
         private System.Windows.Forms.TabPage Tab_Pokestar;
         private System.Windows.Forms.TabPage Tab_MemoryLink;
+        private System.Windows.Forms.TabPage Tab_MemoryLinkB2W2;
         private System.Windows.Forms.Button B_PWTExport;
         private System.Windows.Forms.Button B_PWTImport;
         private System.Windows.Forms.ListBox LB_PWT;
@@ -619,6 +658,8 @@ namespace PKHeX.WinForms
         private System.Windows.Forms.Button B_Memory2Import;
         private System.Windows.Forms.Button B_Memory1Export;
         private System.Windows.Forms.Button B_Memory1Import;
+        private System.Windows.Forms.Button B_MemoryLinkExport;
+        private System.Windows.Forms.Button B_MemoryLinkImport;
         private System.Windows.Forms.Button B_PokeDexBackgroundLoad;
         private System.Windows.Forms.Button B_PokeDexBackgroundSave;
         private System.Windows.Forms.PictureBox PB_PokeDexBackground;

@@ -56,8 +56,11 @@ public sealed class SAV5BW : SAV5
     protected override int ExtHallOfFame1Offset => 0x7C800; // 0x1800
     protected override int ExtHallOfFame2Offset => 0x7E000; // 0x1800
 
-    protected override int ExtLink1Offset => 0x7F800; // 0x400
-    protected override int ExtLink2Offset => 0x7FC00; // 0x400
+    public const int MysteryGiftBackup1Offset = 0x7F800; // 0x400
+    public const int MysteryGiftBackup2Offset = 0x7FC00; // 0x400
+
+    protected override int ExtMysteryGiftBackup1Offset => MysteryGiftBackup1Offset;
+    protected override int ExtMysteryGiftBackup2Offset => MysteryGiftBackup2Offset;
 
     public override int MusicalDownloadSize => MusicalShow5.SIZE_BW;
 }

@@ -1,6 +1,9 @@
 PKHeX - By Kaphotics
 http://projectpokemon.org/pkhex/
 
+26/12/30 - New Update:
+ - Fixed: Gen 5 DLC editor Mystery Gift Backup tab no longer overwrites backup data when importing Memory Link files (B2W2). Memory Link import/export now uses the correct extdata offset.
+
 26/12/02 - New Update:
  - Legality:
  - - Added: Legends: Z-A Spewpa and Vivillon encounter checks, including Poké Ball Vivillon's never-shiny behavior.

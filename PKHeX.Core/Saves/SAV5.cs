@@ -185,13 +185,13 @@ public abstract class SAV5 : SaveFile, ISaveBlock5BW, IEventFlagProvider37, IBox
     protected abstract int ExtPokeDexSkinOffset { get; }
     protected abstract int ExtHallOfFame1Offset { get; }
     protected abstract int ExtHallOfFame2Offset { get; }
-    protected abstract int ExtLink1Offset { get; }
-    protected abstract int ExtLink2Offset { get; }
+    protected abstract int ExtMysteryGiftBackup1Offset { get; }
+    protected abstract int ExtMysteryGiftBackup2Offset { get; }
 
     /// <summary> Variable sized NARC download depending on the game (B/W vs B2/W2). </summary>
     public abstract int MusicalDownloadSize { get; }
     public const int HallOfFameSize = 0x155C;
-    private const int Link3DSDataSize = 0x400;
+    public const int MysteryGiftBackupSize = 0x400;
 
     public Memory<byte> BattleVideoNative => Buffer.Slice(ExtBattleVideoNativeOffset, BattleVideo5.SIZE);
     public Memory<byte> BattleVideoDownload1 => Buffer.Slice(ExtBattleVideoDownload1Offset, BattleVideo5.SIZE);
@@ -203,8 +203,8 @@ public abstract class SAV5 : SaveFile, ISaveBlock5BW, IEventFlagProvider37, IBox
     public Memory<byte> PokedexSkinData => Buffer.Slice(ExtPokeDexSkinOffset, PokeDexSkin5.SIZE);
     public Memory<byte> HallOfFame1 => Buffer.Slice(ExtHallOfFame1Offset, HallOfFameSize);
     public Memory<byte> HallOfFame2 => Buffer.Slice(ExtHallOfFame2Offset, HallOfFameSize);
-    public Memory<byte> Link1Data => Buffer.Slice(ExtLink1Offset, Link3DSDataSize);
-    public Memory<byte> Link2Data => Buffer.Slice(ExtLink2Offset, Link3DSDataSize);
+    public Memory<byte> MysteryGiftBackup1Data => Buffer.Slice(ExtMysteryGiftBackup1Offset, MysteryGiftBackupSize);
+    public Memory<byte> MysteryGiftBackup2Data => Buffer.Slice(ExtMysteryGiftBackup2Offset, MysteryGiftBackupSize);
 
     private const int ExtFooterLength = 0x14;
 
@@ -326,6 +326,6 @@ public abstract class SAV5 : SaveFile, ISaveBlock5BW, IEventFlagProvider37, IBox
         PlayerData.UpdateExtData(ExtDataSectionNote5.HallOfFame, count);
     }
 
-    public void SetLink1Data(ReadOnlySpan<byte> data) => SetData(data, ExtLink1Offset);
-    public void SetLink2Data(ReadOnlySpan<byte> data) => SetData(data, ExtLink2Offset);
+    public void SetMysteryGiftBackup1Data(ReadOnlySpan<byte> data) => SetData(data, ExtMysteryGiftBackup1Offset);
+    public void SetMysteryGiftBackup2Data(ReadOnlySpan<byte> data) => SetData(data, ExtMysteryGiftBackup2Offset);
 }
