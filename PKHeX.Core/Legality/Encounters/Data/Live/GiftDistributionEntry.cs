@@ -11,19 +11,12 @@ public readonly record struct GiftDistributionEntry(
     ushort Species,
     ushort LanguageFlags,
     byte VersionFlags,
-    byte GenerateDaysAfterStart,
-    ushort StartYear,
-    byte StartMonth,
-    byte StartDay,
-    ushort EndYear,
-    byte EndMonth,
-    byte EndDay)
+    DistributionWindow Window)
 {
     public const int SerializedSize = 16;
 
-    public DistributionWindow Window => EndYear == 0
-        ? new DistributionWindow(StartYear, StartMonth, StartDay, GenerateDaysAfterStart)
-        : new DistributionWindow(StartYear, StartMonth, StartDay, EndYear, EndMonth, EndDay, GenerateDaysAfterStart);
+    public bool IsMatch(ushort species, GameVersion version, GameVersion baseVersion, int language) =>
+        IsSpeciesMatch(species) && IsVersionValid(version, baseVersion) && IsLanguageValid(language);
 
     public bool IsSpeciesMatch(ushort species) => Species == 0 || Species == species;
 
@@ -51,22 +44,10 @@ public readonly record struct GiftDistributionEntry(
         ushort endYear = ReadUInt16LittleEndian(data[12..]);
         byte endMonth = data[14];
         byte endDay = data[15];
-        return new(cardId, species, languageFlags, versionFlags, generateDaysAfterStart, startYear, startMonth, startDay, endYear, endMonth, endDay);
-    }
-
-    public void Write(Span<byte> data)
-    {
-        WriteUInt16LittleEndian(data, CardID);
-        WriteUInt16LittleEndian(data[2..], Species);
-        WriteUInt16LittleEndian(data[4..], LanguageFlags);
-        data[6] = VersionFlags;
-        data[7] = GenerateDaysAfterStart;
-        WriteUInt16LittleEndian(data[8..], StartYear);
-        data[10] = StartMonth;
-        data[11] = StartDay;
-        WriteUInt16LittleEndian(data[12..], EndYear);
-        data[14] = EndMonth;
-        data[15] = EndDay;
+        var window = endYear == 0
+            ? new DistributionWindow(startYear, startMonth, startDay, generateDaysAfterStart)
+            : new DistributionWindow(startYear, startMonth, startDay, endYear, endMonth, endDay, generateDaysAfterStart);
+        return new(cardId, species, languageFlags, versionFlags, window);
     }
 
     public static GiftDistributionEntry[] GetArray(ReadOnlySpan<byte> data)

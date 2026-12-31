@@ -32,11 +32,7 @@ public sealed class GiftDistributionTable(GiftDistributionEntry[] entries, GameV
         DistributionWindow wildcardWindow = default;
         foreach (ref readonly var entry in range)
         {
-            if (!entry.IsSpeciesMatch(species))
-                continue;
-            if (!entry.IsVersionValid(version, baseVersion))
-                continue;
-            if (!entry.IsLanguageValid(language))
+            if (!entry.IsMatch(species, version, baseVersion, language))
                 continue;
 
             if (entry.Species == species && species != 0)
@@ -69,11 +65,7 @@ public sealed class GiftDistributionTable(GiftDistributionEntry[] entries, GameV
         bool wildcardContains = false;
         foreach (ref readonly var entry in range)
         {
-            if (!entry.IsSpeciesMatch(species))
-                continue;
-            if (!entry.IsVersionValid(version, baseVersion))
-                continue;
-            if (!entry.IsLanguageValid(language))
+            if (!entry.IsMatch(species, version, baseVersion, language))
                 continue;
 
             if (entry.Species == species && species != 0)
