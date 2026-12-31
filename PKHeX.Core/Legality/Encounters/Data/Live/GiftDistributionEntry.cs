@@ -28,7 +28,7 @@ public readonly record struct GiftDistributionEntry(
         if (VersionFlags == 0)
             return true;
         var bit = (uint)(version - baseVersion);
-        return bit < 4 && (VersionFlags & (1 << (int)bit)) != 0;
+        return bit < 8 && (VersionFlags & (1 << (int)bit)) != 0;
     }
 
     public static GiftDistributionEntry Read(ReadOnlySpan<byte> data)

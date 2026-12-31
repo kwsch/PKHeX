@@ -49,6 +49,9 @@ public static class EncounterServerDate
     public static bool IsWithinDistributionWindow(this WA9 card, DateOnly obtained) => card.GetDistributionWindow(out var window) && window.Contains(obtained);
 
     /// <inheritdoc cref="IsWithinDistributionWindow(IEncounterServerDate,DateOnly)"/>
+    public static bool IsWithinDistributionWindow(this PCD card, GameVersion version, int language, DateOnly obtained) => GiftDistributionTable.PCD.IsWithinWindow(card, version, language, obtained);
+
+    /// <inheritdoc cref="IsWithinDistributionWindow(IEncounterServerDate,DateOnly)"/>
     public static bool IsWithinDistributionWindow(this PGF card, GameVersion version, int language, DateOnly obtained) => GiftDistributionTable.PGF.IsWithinWindow(card, version, language, obtained);
 
     /// <inheritdoc cref="IsWithinDistributionWindow(IEncounterServerDate,DateOnly)"/>
@@ -57,6 +60,7 @@ public static class EncounterServerDate
     /// <inheritdoc cref="IsWithinDistributionWindow(IEncounterServerDate,DateOnly)"/>
     public static bool IsWithinDistributionWindow(this WC7 card, GameVersion version, int language, DateOnly obtained) => GiftDistributionTable.WC7.IsWithinWindow(card, version, language, obtained);
 
+    public static bool GetDistributionWindow(this PCD card, GameVersion version, int language, out DistributionWindow window) => GiftDistributionTable.PCD.TryGetWindow(card, version, language, out window);
     public static bool GetDistributionWindow(this PGF card, GameVersion version, int language, out DistributionWindow window) => GiftDistributionTable.PGF.TryGetWindow(card, version, language, out window);
     public static bool GetDistributionWindow(this WC6 card, GameVersion version, int language, out DistributionWindow window) => GiftDistributionTable.WC6.TryGetWindow(card, version, language, out window);
     public static bool GetDistributionWindow(this WC7 card, GameVersion version, int language, out DistributionWindow window) => GiftDistributionTable.WC7.TryGetWindow(card, version, language, out window);

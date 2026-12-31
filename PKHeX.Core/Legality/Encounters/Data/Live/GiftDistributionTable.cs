@@ -7,6 +7,7 @@ namespace PKHeX.Core;
 /// </summary>
 public sealed class GiftDistributionTable(GiftDistributionEntry[] entries, GameVersion baseVersion)
 {
+    public static readonly GiftDistributionTable PCD = Load("pcd_dates.pkl", GameVersion.HG);
     public static readonly GiftDistributionTable PGF = Load("pgf_dates.pkl", GameVersion.W);
     public static readonly GiftDistributionTable WC6 = Load("wc6_dates.pkl", GameVersion.X);
     public static readonly GiftDistributionTable WC7 = Load("wc7_dates.pkl", GameVersion.SN);
