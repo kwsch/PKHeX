@@ -198,16 +198,9 @@ public sealed class PGF(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
             throw new ArgumentException(nameof(IsEntity));
 
         var rnd = Util.Rand;
-
-        var dt = EncounterDate.GetDateNDS();
-        if (Day == 0)
-        {
-            Day = (byte)dt.Day;
-            Month = (byte)dt.Month;
-            Year = (byte)dt.Year;
-        }
-
-        var language = Language != 0 ? Language: RestrictLanguage != 0 ? RestrictLanguage : (int)Core.Language.GetSafeLanguage456((LanguageID)tr.Language);
+        var version = GetVersion(tr, rnd);
+        var language = Language != 0 ? Language : RestrictLanguage != 0 ? RestrictLanguage : (int)Core.Language.GetSafeLanguage456((LanguageID)tr.Language);
+        var date = GetSuggestedDate(version, language);
 
         byte currentLevel = Level > 0 ? Level : (byte)(1 + rnd.Next(100));
         var pi = PersonalTable.B2W2.GetFormEntry(Species, Form);
@@ -217,7 +210,7 @@ public sealed class PGF(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
             HeldItem = HeldItem,
             MetLevel = currentLevel,
             Form = Form,
-            Version = GetVersion(tr, rnd),
+            Version = version,
             Language = language,
             Ball = Ball,
             Move1 = Move1,
@@ -225,7 +218,7 @@ public sealed class PGF(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
             Move3 = Move3,
             Move4 = Move4,
             MetLocation = Location,
-            MetDate = Date,
+            MetDate = IsEgg ? null : date,
             EggLocation = EggLocation,
             ContestCool = ContestCool,
             ContestBeauty = ContestBeauty,
@@ -290,7 +283,7 @@ public sealed class PGF(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         SetPINGA(pk, criteria);
 
         if (IsEgg)
-            SetEggMetDetails(pk);
+            SetEggMetDetails(pk, date);
 
         pk.CurrentFriendship = pk.IsEgg ? pi.HatchCycles : pi.BaseFriendship;
 
@@ -329,10 +322,17 @@ public sealed class PGF(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         return GameVersion.W; // should never hit this for any distributed card
     }
 
-    private void SetEggMetDetails(PK5 pk)
+    private DateOnly GetSuggestedDate(GameVersion version, int language)
+    {
+        if (this.GetDistributionWindow(version, language, out var window))
+            return Date is { } d && window.Contains(d) ? d : window.GetGenerateDate();
+        return Date ?? EncounterDate.GetDateNDS();
+    }
+
+    private void SetEggMetDetails(PK5 pk, DateOnly date)
     {
         pk.IsEgg = true;
-        pk.EggMetDate = Date;
+        pk.EggMetDate = date;
         pk.Nickname = SpeciesName.GetEggName(pk.Language, Generation);
         pk.IsNicknamed = true;
     }

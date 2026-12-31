@@ -10,7 +10,11 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
     IContestStats, INature, IMemoryOT, IRelearn, IMetLevel, IRestrictVersion
 {
     public WC7() : this(new byte[Size]) { }
-    public override WC7 Clone() => new(Data.ToArray());
+    public override WC7 Clone() => new(Data.ToArray())
+    {
+        RestrictVersion = RestrictVersion,
+        RestrictLanguage = RestrictLanguage,
+    };
 
     public const int Size = 0x108;
     public override byte Generation => 7;
@@ -22,6 +26,8 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
 
     public bool CanBeReceivedByVersion(GameVersion version)
     {
+        if (OriginGame != 0)
+            return version == (GameVersion)OriginGame;
         if (version is < GameVersion.SN or > GameVersion.UM)
             return false;
         if (CardID is 2046)
@@ -71,7 +77,7 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         set => RawDate = SetDate(Year, Month, value);
     }
 
-    public static uint SetDate(uint year, uint month, uint day) => (Math.Max(0, year - 2000) * 10000) + (month * 100) + day;
+    public static uint SetDate(uint year, uint month, uint day) => ((year <= 2000 ? 0 : year - 2000) * 10000) + (month * 100) + day;
 
     /// <summary>
     /// Gets or sets the date of the card.
@@ -99,9 +105,7 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
             {
                 // Clear the Met Date.
                 // If code tries to access MetDate again, null will be returned.
-                Year = 0;
-                Month = 0;
-                Day = 0;
+                RawDate = 0;
             }
         }
     }
@@ -362,10 +366,10 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         if (!IsEntity)
             throw new ArgumentException(nameof(IsEntity));
 
-        var version = OriginGame != 0 ? (GameVersion)OriginGame : this.GetCompatibleVersion(tr.Version);
-        var language = Language != 0 ? Language : (int)Core.Language.GetSafeLanguage789((LanguageID)tr.Language);
-        var geo = tr.GetRegionOrigin(language);
         var rnd = Util.Rand;
+        var version = GetVersion(tr, rnd);
+        var language = Language != 0 ? Language : RestrictLanguage != 0 ? RestrictLanguage : (int)Core.Language.GetSafeLanguage789((LanguageID)tr.Language);
+        var geo = tr.GetRegionOrigin(language);
         byte currentLevel = Level > 0 ? Level : (byte)(1 + rnd.Next(100));
         var metLevel = MetLevel > 0 ? MetLevel : currentLevel;
 
@@ -374,8 +378,8 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         {
             Species = Species,
             HeldItem = HeldItem,
-            TID16 = TID16,
-            SID16 = SID16,
+            TID16 = OTGender == 3 ? tr.TID16 : TID16,
+            SID16 = OTGender == 3 ? tr.SID16 : SID16,
             MetLevel = metLevel,
             Form = Form,
             EncryptionConstant = EncryptionConstant != 0 ? EncryptionConstant : Util.Rand32(),
@@ -385,7 +389,7 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
             Move1 = Move1, Move2 = Move2, Move3 = Move3, Move4 = Move4,
             RelearnMove1 = RelearnMove1, RelearnMove2 = RelearnMove2,
             RelearnMove3 = RelearnMove3, RelearnMove4 = RelearnMove4,
-            MetLocation = Location,
+            MetLocation = IsEgg ? (ushort)0 : Location,
             EggLocation = EggLocation,
             ContestCool = ContestCool,
             ContestBeauty = ContestBeauty,
@@ -394,7 +398,7 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
             ContestTough = ContestTough,
             ContestSheen = ContestSheen,
 
-            OriginalTrainerName = IsOriginalTrainerNameSet ? OriginalTrainerName : tr.OT,
+            OriginalTrainerName = IsOriginalTrainerNameSet ? OriginalTrainerName : EncounterUtil.GetTrainerName(tr, language),
             OriginalTrainerGender = OTGender != 3 ? (byte)(OTGender % 2) : tr.Gender,
 
             EXP = Experience.GetEXP(currentLevel, pi.EXPGrowth),
@@ -447,20 +451,8 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
 
         pk.HealPP();
 
-        if ((tr.Generation > Generation && OriginGame == 0) || !CanBeReceivedByVersion(pk.Version))
-        {
-            // give random valid game
-            do { pk.Version = GameVersion.SN + (byte)rnd.Next(4); }
-            while (!CanBeReceivedByVersion(pk.Version));
-        }
-
-        if (OTGender == 3)
-        {
-            pk.TID16 = tr.TID16;
-            pk.SID16 = tr.SID16;
-        }
-
-        pk.MetDate = Date ?? EncounterDate.GetDate3DS();
+        var date = GetSuggestedDate(version, language);
+        pk.MetDate = IsEgg ? null : date;
 
         pk.IsNicknamed = IsNicknamed;
         pk.Nickname = IsNicknamed ? Nickname : SpeciesName.GetSpeciesNameGeneration(Species, pk.Language, Generation);
@@ -468,17 +460,50 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         SetPINGA(pk, criteria);
 
         if (IsEgg)
-            SetEggMetData(pk);
+            SetEggMetData(pk, date);
         pk.CurrentFriendship = pk.IsEgg ? pi.HatchCycles : pi.BaseFriendship;
 
         pk.RefreshChecksum();
         return pk;
     }
 
-    private void SetEggMetData(PK7 pk)
+    private GameVersion GetVersion(ITrainerInfo tr, Random rnd)
+    {
+        if (OriginGame != 0)
+            return (GameVersion)OriginGame;
+
+        // Try to match trainer
+        if (CanBeReceivedByVersion(tr.Version))
+            return tr.Version;
+
+        // Can't match trainer. Assign a random from the restriction.
+        return GetVersionRandom(rnd);
+    }
+
+    private GameVersion GetVersionRandom(Random rnd)
+    {
+        // cyclic random, attempt only 4 times to avoid infinite loop if restriction is somehow invalid.
+        var bias = rnd.Next(4);
+        for (int i = 0; i < 4; i++)
+        {
+            var version = GameVersion.SN + (byte)((bias + i) % 4);
+            if (CanBeReceivedByVersion(version))
+                return version;
+        }
+        return GameVersion.SN; // should never hit this for any distributed card
+    }
+
+    private DateOnly GetSuggestedDate(GameVersion version, int language)
+    {
+        if (this.GetDistributionWindow(version, language, out var window))
+            return Date is { } d && window.Contains(d) ? d : window.GetGenerateDate();
+        return Date ?? EncounterDate.GetDate3DS();
+    }
+
+    private void SetEggMetData(PK7 pk, DateOnly date)
     {
         pk.IsEgg = true;
-        pk.EggMetDate = Date;
+        pk.EggMetDate = date;
         pk.Nickname = SpeciesName.GetEggName(pk.Language, Generation);
         pk.IsNicknamed = true;
     }
@@ -639,7 +664,7 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
         return false;
     }
 
-    public override GameVersion Version => CardID == 2046 ? GameVersion.SM : RestrictVersion switch
+    public override GameVersion Version => OriginGame != 0 ? (GameVersion)OriginGame : CardID == 2046 ? GameVersion.SM : RestrictVersion switch
     {
         1 => GameVersion.SN,
         2 => GameVersion.MN,
@@ -654,7 +679,7 @@ public sealed class WC7(Memory<byte> raw) : DataMysteryGift(raw), IRibbonSetEven
 
     protected override bool IsMatchPartial(PKM pk)
     {
-        if (RestrictLanguage != 0 && RestrictLanguage != pk.Language)
+        if (Language == 0 && RestrictLanguage != 0 && RestrictLanguage != pk.Language)
             return true;
         if (!CanBeReceivedByVersion(pk.Version))
         {
