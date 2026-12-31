@@ -496,8 +496,6 @@ public sealed class WB7(Memory<byte> raw) : DataMysteryGift(raw), ILangNick, IAw
 
     private DateOnly GetSuggestedDate()
     {
-        if (!IsDateRestricted)
-            return EncounterDate.GetDateSwitch();
         if (this.GetDistributionWindow(out var window))
             return window.GetGenerateDate();
         return EncounterDate.GetDateSwitch();
