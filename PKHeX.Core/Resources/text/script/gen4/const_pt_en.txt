@@ -23,11 +23,11 @@
 0062	r	Current Players Met Underground (Spiritomb)	32:Spiritomb Appeared
 0064	+	Game Corner Bonus Rounds Streak (JPN and USA only)
 0138	r	Hallowed Tower	0:Inactive,1:Active
-0089	r	Mesprit Status	0:Pending,1:Caught,2:Fainted/Can Respawn
-0088	r	Cresselia Status	0:Pending,1:Caught,2:Fainted/Can Respawn
-0096	r	Articuno Status	0:Pending,1:Caught,2:Fainted/Can Respawn
-0095	r	Zapdos Status	0:Pending,1:Caught,2:Fainted/Can Respawn
-0094	r	Moltres Status	0:Pending,1:Caught,2:Fainted/Can Respawn
+0089	r	Mesprit Status	0:Pending,1:Caught,2:Fainted/Can Respawn,3:Reset
+0088	r	Cresselia Status	0:Pending,1:Caught,2:Fainted/Can Respawn,3:Reset
+0096	r	Articuno Status	0:Pending,1:Caught,2:Fainted/Can Respawn,3:Reset
+0095	r	Zapdos Status	0:Pending,1:Caught,2:Fainted/Can Respawn,3:Reset
+0094	r	Moltres Status	0:Pending,1:Caught,2:Fainted/Can Respawn,3:Reset
 0224	+	Catching Show Best Score (Pal Park)
 0071	+	Fossils Obtained Underground (Mr. Goods)
 0072	+	Players Trapped Underground (Mr. Goods)

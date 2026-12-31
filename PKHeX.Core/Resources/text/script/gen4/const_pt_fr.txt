@@ -23,11 +23,11 @@
 0062	r	Joueurs Rencontrés dans le Souterrain (Spiritomb)	32:Spiritomb est apparu
 0064	+	Niveaux bonus d’affilée au Casino (JPN et USA uniquement)
 0138	r	Tour Sacrée (Route 209)	0:Inactive,1:Active
-0089	r	Statut de Créfollet	0:En attente,1:Capturé,2:K.0./Peut réapparaître
-0088	r	Statut de Cresselia	0:En attente,1:Capturé,2:K.0./Peut réapparaître
-0096	r	Statut d'Artikodin	0:En attente,1:Capturé,2:K.0./Peut réapparaître
-0095	r	Statut d'Électhor	0:En attente,1:Capturé,2:K.0./Peut réapparaître
-0094	r	Statut de Sulfura	0:En attente,1:Capturé,2:K.0./Peut réapparaître
+0089	r	Statut de Créfollet	0:En attente,1:Capturé,2:K.0./Peut réapparaître,3:Réinitialisé
+0088	r	Statut de Cresselia	0:En attente,1:Capturé,2:K.0./Peut réapparaître,3:Réinitialisé
+0096	r	Statut d'Artikodin	0:En attente,1:Capturé,2:K.0./Peut réapparaître,3:Réinitialisé
+0095	r	Statut d'Électhor	0:En attente,1:Capturé,2:K.0./Peut réapparaître,3:Réinitialisé
+0094	r	Statut de Sulfura	0:En attente,1:Capturé,2:K.0./Peut réapparaître,3:Réinitialisé
 0224	+	Meilleur Score du Show Capture (Parc des Amis)
 0071	+	Fossiles Obtenus en Souterrain (Rico Lexion)
 0072	+	Joueurs piégés en Souterrain (Rico Lexion)
