@@ -17,5 +17,5 @@
     "EggInheritedTutor": "Mossa insegnata ereditata.",
     "EggInvalid": "Mossa Uovo non prevista.",
     "EggLevelUp": "Mossa ereditata appresa per aumento di livello.",
-    "LevelUpSuffix": " @ lv{0}"
+    "LevelUpSuffix": " @ L. {0}"
 }

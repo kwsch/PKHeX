@@ -17,5 +17,5 @@
     "EggInheritedTutor": "Inherited tutor move.",
     "EggInvalid": "Not an expected Egg move.",
     "EggLevelUp": "Inherited move learned by Level-up.",
-    "LevelUpSuffix": " @ lv{0}"
+    "LevelUpSuffix": " @ Lv. {0}"
 }

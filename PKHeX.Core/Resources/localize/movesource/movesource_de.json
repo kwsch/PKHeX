@@ -17,5 +17,5 @@
     "EggInheritedTutor": "Vererbte Tutor-Attacke.",
     "EggInvalid": "Unerwartete Ei-Attacke.",
     "EggLevelUp": "Vererbte Attacke durch Level-Aufstieg erlernt.",
-    "LevelUpSuffix": " @ lv{0}"
+    "LevelUpSuffix": " @ Lv. {0}"
 }
