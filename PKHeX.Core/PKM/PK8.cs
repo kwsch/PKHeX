@@ -30,7 +30,11 @@ public sealed class PK8 : G8PKM, IHandlerUpdate
     public override IPermitRecord Permit => PersonalInfo;
     public override EntityContext Context => EntityContext.Gen8;
 
-    public PK8() => AffixedRibbon = Core.AffixedRibbon.None;
+    public PK8()
+    {
+        AffixedRibbon = Core.AffixedRibbon.None;
+        RefreshChecksum();
+    }
     public PK8(Memory<byte> data) : base(data) { }
     public override PK8 Clone() => new(Data.ToArray());
 

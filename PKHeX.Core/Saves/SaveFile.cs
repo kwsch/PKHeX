@@ -1116,7 +1116,7 @@ public abstract class SaveFile : ITrainerInfo, IGameValueLimit, IStringConverter
 
         var storage = BoxBuffer;
         int modified = 0;
-        var settings = EntityImportSettings.None;
+        var settings = EntityImportSettings.FromFlags(EntityImportFlags.Checksum);
         for (int b = BoxStart; b <= BoxEnd; b++)
         {
             for (int s = 0; s < BoxSlotCount; s++)

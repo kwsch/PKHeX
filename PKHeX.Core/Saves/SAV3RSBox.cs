@@ -258,7 +258,7 @@ public sealed class SAV3RSBox : SaveFile, IGCSaveFile, IBoxDetailName, IBoxDetai
     protected override void WriteSlotBox(PKM pk, Span<byte> data, bool raw = false)
     {
         base.WriteSlotBox(pk, data, raw);
-        if (!raw)
+        if (!raw || pk is PK3 { FlagHasSpecies: false })
             WriteUInt32LittleEndian(data[PokeCrypto.SIZE_3STORED..], pk.ID32); // assume from OT
     }
 

@@ -346,4 +346,170 @@ public static class SlotOperationTests
         var onlyPP = EntityImportSettings.Verbatim.With(EntityImportFlags.Condition | EntityImportFlags.Checksum);
         onlyPP.Resolve(EntityImportFlags.All).Should().Be(EntityImportFlags.SlotTransition);
     }
+
+    [Fact]
+    public static void BlankEntitiesHaveValidChecksumsOnConstruction()
+    {
+        PKM[] blanks =
+        [
+            new PK1(),
+            new PK2(),
+            new SK2(),
+            new PK3(),
+            new CK3(),
+            new XK3(),
+            new PK4(),
+            new BK4(),
+            new RK4(),
+            new PK5(),
+            new PK6(),
+            new PK7(),
+            new PB7(),
+            new PK8(),
+            new PB8(),
+            new PA8(),
+            new PK9(),
+            new PA9(),
+        ];
+
+        foreach (var pk in blanks)
+        {
+            pk.ChecksumValid.Should().BeTrue($"{pk.GetType().Name} blank should have a valid checksum");
+            pk.Valid.Should().BeTrue($"{pk.GetType().Name} blank should be valid");
+        }
+    }
+
+    [Fact]
+    public static void Gen8AndGen9DeleteMoveAndSwapLeaveValidChecksums()
+    {
+        SaveFile[] saves =
+        [
+            new SAV8SWSH(),
+            new SAV8BS(),
+            new SAV8LA(),
+            new SAV9SV(),
+            new SAV9ZA(),
+        ];
+
+        foreach (var sav in saves)
+        {
+            var name = sav.GetType().Name;
+            var pk = sav.BlankPKM;
+            pk.Species = (ushort)Species.Pikachu;
+            pk.CurrentLevel = 10;
+            pk.RefreshChecksum();
+
+            var editor = new SlotEditor<object>(sav);
+
+            // Box delete via SlotEditor.Delete
+            var box0 = new SlotInfoBox(0, 0, sav);
+            var box1 = new SlotInfoBox(0, 1, sav);
+            sav.SetBoxSlotAtIndex(pk.Clone(), 0, 0, EntityImportSettings.Verbatim);
+            editor.Delete(box0).Should().Be(SlotTouchResult.Success, name);
+            var clearedBox0 = sav.GetBoxSlotAtIndex(0, 0);
+            clearedBox0.Species.Should().Be(0, name);
+            clearedBox0.ChecksumValid.Should().BeTrue(name);
+            clearedBox0.Valid.Should().BeTrue(name);
+
+            // Box MoveOverwrite
+            sav.SetBoxSlotAtIndex(pk.Clone(), 0, 0, EntityImportSettings.Verbatim);
+            editor.MoveOverwrite(box0, box1).Should().Be(SlotTouchResult.Success, name);
+            var vacatedBox0 = sav.GetBoxSlotAtIndex(0, 0);
+            vacatedBox0.Species.Should().Be(0, name);
+            vacatedBox0.ChecksumValid.Should().BeTrue(name);
+            vacatedBox0.Valid.Should().BeTrue(name);
+
+            // Party delete via SlotEditor.Delete
+            var party0 = new SlotInfoParty(0);
+            sav.SetPartySlotAtIndex(pk.Clone(), 0, EntityImportSettings.Verbatim);
+            editor.Delete(party0).Should().Be(SlotTouchResult.Success, name);
+            var clearedParty0 = sav.GetPartySlotAtIndex(0);
+            clearedParty0.Species.Should().Be(0, name);
+            clearedParty0.ChecksumValid.Should().BeTrue(name);
+            clearedParty0.Valid.Should().BeTrue(name);
+
+            // Party delete via SaveFile.DeletePartySlot
+            sav.SetPartySlotAtIndex(pk.Clone(), 0, EntityImportSettings.Verbatim);
+            sav.DeletePartySlot(0);
+            var deletedParty0 = sav.GetPartySlotAtIndex(0);
+            deletedParty0.Species.Should().Be(0, name);
+            deletedParty0.ChecksumValid.Should().BeTrue(name);
+            deletedParty0.Valid.Should().BeTrue(name);
+
+            // Cross-kind Party -> empty Box Swap
+            sav.SetPartySlotAtIndex(pk.Clone(), 0, EntityImportSettings.Verbatim);
+            sav.SetBoxSlotAtIndex(sav.BlankPKM, 0, 2, EntityImportSettings.Verbatim);
+            editor.Swap(new SlotInfoParty(0), new SlotInfoBox(0, 2, sav)).Should().Be(SlotTouchResult.Success, name);
+            var swappedParty0 = sav.GetPartySlotAtIndex(0);
+            swappedParty0.Species.Should().Be(0, name);
+            swappedParty0.ChecksumValid.Should().BeTrue(name);
+            swappedParty0.Valid.Should().BeTrue(name);
+        }
+    }
+
+    [Fact]
+    public static void Gen3RSBoxDeleteAndMoveOverwriteClearDepositorTrailer()
+    {
+        var sav = new SAV3RSBox();
+        var pk = new PK3 { Species = (ushort)Species.Treecko, TID16 = 111, SID16 = 222 };
+        const uint customDepositor = 0xDEADBEEF;
+
+        // Delete clears depositor trailer.
+        sav.SetBoxSlotAtIndex(pk.Clone(), 0, 0, EntityImportSettings.All);
+        Span<byte> raw = stackalloc byte[sav.SIZE_BOXSLOT];
+        sav.GetBoxSlotRaw(0, 0, raw);
+        WriteUInt32LittleEndian(raw[sav.SIZE_STORED..], customDepositor);
+        sav.SetBoxSlotRaw(raw, 0, 0);
+
+        var editor = new SlotEditor<object>(sav);
+        editor.Delete(new SlotInfoBox(0, 0, sav)).Should().Be(SlotTouchResult.Success);
+        sav.GetBoxSlotRaw(0, 0, raw);
+        ReadUInt32LittleEndian(raw[sav.SIZE_STORED..]).Should().Be(0);
+
+        // MoveOverwrite clears vacated source depositor trailer.
+        sav.SetBoxSlotAtIndex(pk.Clone(), 0, 0, EntityImportSettings.All);
+        sav.GetBoxSlotRaw(0, 0, raw);
+        WriteUInt32LittleEndian(raw[sav.SIZE_STORED..], customDepositor);
+        sav.SetBoxSlotRaw(raw, 0, 0);
+
+        editor.MoveOverwrite(new SlotInfoBox(0, 0, sav), new SlotInfoBox(0, 1, sav)).Should().Be(SlotTouchResult.Success);
+        sav.GetBoxSlotRaw(0, 0, raw);
+        ReadUInt32LittleEndian(raw[sav.SIZE_STORED..]).Should().Be(0);
+    }
+
+    [Fact]
+    public static void ModifyBoxesRefreshesChecksumWithoutDexOrHandlerUpdates()
+    {
+        var sav9 = new SAV9SV { OT = "SaveOT", TID16 = 1234 };
+        var pk9 = new PK9
+        {
+            Species = (ushort)Species.Sprigatito,
+            CurrentLevel = 5,
+            TID16 = 9999,
+            OriginalTrainerName = "OtherOT",
+            HandlingTrainerName = "OtherHT",
+        };
+        pk9.RefreshChecksum();
+        sav9.SetBoxSlotAtIndex(pk9, 0, 0, EntityImportSettings.Verbatim);
+
+        sav9.ModifyBoxes(pk => pk.HeldItem = 17, 0, 0).Should().Be(1);
+        var modified9 = (PK9)sav9.GetBoxSlotAtIndex(0, 0);
+        modified9.HeldItem.Should().Be(17);
+        modified9.ChecksumValid.Should().BeTrue();
+        modified9.Valid.Should().BeTrue();
+        modified9.HandlingTrainerName.Should().Be("OtherHT");
+        sav9.GetCaught((ushort)Species.Sprigatito).Should().BeFalse();
+
+        var sav5 = new SAV5BW { OT = "SaveOT", TID16 = 1234 };
+        var pk5 = CreateDamagedPK5();
+        sav5.SetBoxSlotAtIndex(pk5, 0, 0, EntityImportSettings.Verbatim);
+
+        sav5.ModifyBoxes(pk => pk.HeldItem = 17, 0, 0).Should().Be(1);
+        var modified5 = (PK5)sav5.GetBoxSlotAtIndex(0, 0);
+        modified5.HeldItem.Should().Be(17);
+        modified5.ChecksumValid.Should().BeTrue();
+        modified5.Valid.Should().BeTrue();
+        modified5.OriginalTrainerName.Should().Be("OT");
+        sav5.GetCaught((ushort)Species.Snivy).Should().BeFalse();
+    }
 }

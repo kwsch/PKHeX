@@ -27,6 +27,7 @@ public sealed class PK9 : PKM, ISanityChecksum, ITeraType, ITechRecord, IObedien
     {
         AffixedRibbon = PKHeX.Core.AffixedRibbon.None;
         TeraTypeOverride = (MoveType)TeraTypeUtil.OverrideNone;
+        RefreshChecksum();
     }
 
     public PK9(Memory<byte> data) : base(DecryptParty(data)) { }

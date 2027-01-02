@@ -24,7 +24,11 @@ public sealed class PA9 : PKM, ISanityChecksum, ITechRecord, IObedienceLevel, IH
     protected override void EncryptStored(Span<byte> stored) => PokeCrypto.Encrypt8(stored);
     protected override void EncryptParty(Span<byte> party) => PokeCrypto.CryptArray(party, EncryptionConstant);
 
-    public PA9() : base(PokeCrypto.SIZE_8PARTY) => AffixedRibbon = PKHeX.Core.AffixedRibbon.None;
+    public PA9() : base(PokeCrypto.SIZE_8PARTY)
+    {
+        AffixedRibbon = PKHeX.Core.AffixedRibbon.None;
+        RefreshChecksum();
+    }
 
     public PA9(Memory<byte> data) : base(DecryptParty(data)) { }
     public override PA9 Clone() => new(Data.ToArray());

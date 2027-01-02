@@ -33,6 +33,7 @@ public sealed class PB8 : G8PKM
     {
         EggLocation = MetLocation = Locations.Default8bNone;
         AffixedRibbon = Core.AffixedRibbon.None;
+        RefreshChecksum();
     }
 
     public PB8(Memory<byte> data) : base(data) { }

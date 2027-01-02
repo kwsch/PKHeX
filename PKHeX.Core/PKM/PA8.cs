@@ -33,7 +33,11 @@ public sealed class PA8 : PKM, ISanityChecksum,
     public IPermitRecord Permit => PersonalInfo;
 
     public override EntityContext Context => EntityContext.Gen8a;
-    public PA8() : base(PokeCrypto.SIZE_8APARTY) => AffixedRibbon = Core.AffixedRibbon.None;
+    public PA8() : base(PokeCrypto.SIZE_8APARTY)
+    {
+        AffixedRibbon = Core.AffixedRibbon.None;
+        RefreshChecksum();
+    }
     public PA8(Memory<byte> data) : base(DecryptParty(data)) { }
     protected override void EncryptStored(Span<byte> stored) => PokeCrypto.Encrypt8A(stored);
     protected override void EncryptParty(Span<byte> party) => PokeCrypto.CryptArray(party, EncryptionConstant);
