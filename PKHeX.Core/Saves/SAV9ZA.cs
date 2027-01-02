@@ -54,7 +54,11 @@ public sealed class SAV9ZA : SaveFile, ISCBlockArray, ISaveFileRevision, IBoxDet
     public override bool ChecksumsValid => true;
     public override string ChecksumInfo => string.Empty;
     protected override void SetChecksums() { } // None!
-    protected override Memory<byte> GetFinalData() => SwishCrypto.Encrypt(AllBlocks);
+    protected override Memory<byte> GetFinalData()
+    {
+        Blocks.Overworld.ClearMismatchedParty();
+        return SwishCrypto.Encrypt(AllBlocks);
+    }
 
     public override PersonalTable9ZA Personal => PersonalTable.ZA;
     public override ReadOnlySpan<ushort> HeldItems => Legal.HeldItems_ZA;
