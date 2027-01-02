@@ -75,7 +75,7 @@ public static class ParseSettings
     public static bool AllowGBACrossTransferRSE(PKM pk) => !IsGen3Virtual(pk);
     public static bool AllowGen3EventTicketsAll(PKM pk) => IsGen3Virtual(pk);
     public static bool IsExclusivelyNintendoSwitchGBA() => AllowEraSwitchGBA && !AllowEraCartGBA;
-    public static bool IsExclusivelyNintendoSwitchGBA(PKM pk) => !IsExclusivelyNintendoSwitchGBA() && pk.Format == 3;
+    public static bool IsExclusivelyNintendoSwitchGBA(PKM pk) => IsExclusivelyNintendoSwitchGBA() && pk.Format == 3;
     private static bool IsGen3Virtual(PKM pk) => pk.Format == 3 ? IsExclusivelyNintendoSwitchGBA() : pk is { Format: >= 8, VC3: true };
 
     /// <summary>
