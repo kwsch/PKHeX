@@ -237,4 +237,16 @@ public static class CommonEvent3
             seed = LCRNG.Next(seed);
         }
     }
+
+    public static uint GetRandomBerryFixSeed(uint seed, byte gender)
+    {
+        while (true)
+        {
+            var bcd = seed % 214;
+            var rand6 = LCRNG.Next6(bcd) >> 16;
+            if (GetGenderBit0(rand6) == gender)
+                return bcd;
+            seed = LCRNG.Next(seed);
+        }
+    }
 }
