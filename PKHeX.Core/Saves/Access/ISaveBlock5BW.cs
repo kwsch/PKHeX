@@ -26,4 +26,5 @@ public interface ISaveBlock5BW
     GTS5 GTS { get; }
     AdventureInfo5 AdventureInfo { get; }
     Record5 Records { get; }
+    HallFame5First HallOfFameFirst { get; }
 }

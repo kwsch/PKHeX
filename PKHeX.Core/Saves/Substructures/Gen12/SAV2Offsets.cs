@@ -44,6 +44,8 @@ public sealed class SAV2Offsets
     public int EventFlag { get; private set; } = -1;
     public int EventWork { get; }
     public int Daycare { get; }
+    public int HallOfFame { get; private set; } = -1;
+    public int HallOfFameCount { get; private set; } = -1;
 
     public int BlueCardPoints { get; private set; } = -1;
     public int MysteryGiftItem { get; private set; } = -1;
@@ -91,6 +93,8 @@ public sealed class SAV2Offsets
                 PouchPC   = 0x247E;
 
                 EventFlag = CurrentBoxIndex - 0x105;
+                HallOfFame = 0x321A;
+                HallOfFameCount = 0x24EB;
                 break;
             case GameVersion.C:
                 TimePlayed = 0x2052;
@@ -117,6 +121,8 @@ public sealed class SAV2Offsets
                 PouchPC   = 0x247F;
 
                 EventFlag = CurrentBoxIndex - 0x100;
+                HallOfFame = 0x32C0;
+                HallOfFameCount = 0x24EC;
                 break;
 
             default:
@@ -160,6 +166,8 @@ public sealed class SAV2Offsets
                 PouchPC   = 0x245F;
 
                 EventFlag = CurrentBoxIndex - 0x105;
+                HallOfFame = 0x32B0;
+                HallOfFameCount = 0x24CC;
                 break;
             case GameVersion.C:
                 RTCFlags = 0x0C80;
@@ -185,6 +193,8 @@ public sealed class SAV2Offsets
                 PouchPC   = 0x2461;
 
                 EventFlag = CurrentBoxIndex - 0x100;
+                HallOfFame = 0x32B0;
+                HallOfFameCount = 0x24CE;
                 break;
 
             default:
@@ -223,5 +233,7 @@ public sealed class SAV2Offsets
         PouchPC = 0x2476;
 
         EventFlag = CurrentBoxIndex - 0x105;
+        HallOfFame = 0x325C;
+        HallOfFameCount = 0x24E3;
     }
 }

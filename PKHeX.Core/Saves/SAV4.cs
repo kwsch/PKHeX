@@ -224,6 +224,42 @@ public abstract class SAV4 : SaveFile, IEventFlag37, IDaycareStorage, IDaycareRa
         return active == -1 ? null : new Hall4(Buffer.Slice((active == 0 ? 0 : PartitionSize) + block.Offset, Hall4.SIZE_USED));
     }
 
+    public HallOfFame4 GetHallOfFame()
+    {
+        var block = ExtraBlocks[0];
+        var active = GetActiveExtraBlock(block);
+        if (active == -1)
+        {
+            var blank = new byte[HallOfFame4.SIZE_BLOCK];
+            var hof = new HallOfFame4(blank, Language);
+            hof.InitializeFooter(Magic, revision: 0); // Revision 0 signals uninitialized-in-memory; SetHallOfFame sets >= 1
+            return hof;
+        }
+        var copy = Data.Slice((active == 0 ? 0 : PartitionSize) + block.Offset, HallOfFame4.SIZE_BLOCK).ToArray();
+        return new HallOfFame4(copy, Language);
+    }
+
+    public void SetHallOfFame(HallOfFame4 hof)
+    {
+        var block = ExtraBlocks[0];
+        if (hof.TotalEntriesCount == 0 && hof.Revision == 0)
+        {
+            Data.Slice(block.Offset, HallOfFame4.SIZE_BLOCK).Fill(0xFF);
+            Data.Slice(PartitionSize + block.Offset, HallOfFame4.SIZE_BLOCK).Fill(0xFF);
+        }
+        else
+        {
+            hof.Magic = Magic;
+            hof.BlockSize = HallOfFame4.SIZE_PAYLOAD;
+            hof.BlockID = 0;
+            hof.Revision = hof.Revision is 0 or 0xFFFFFFFF ? 1 : hof.Revision + 1;
+            hof.RefreshChecksum();
+            hof.RawData.CopyTo(Data.Slice(block.Offset, HallOfFame4.SIZE_BLOCK));
+            hof.RawData.CopyTo(Data.Slice(PartitionSize + block.Offset, HallOfFame4.SIZE_BLOCK));
+        }
+        State.Edited = true;
+    }
+
     protected int AdventureInfo = int.MinValue;
     protected int Seal = int.MinValue;
     public int Geonet { get; protected set; } = int.MinValue;
