@@ -155,6 +155,7 @@ public abstract class SAV5 : SaveFile, ISaveBlock5BW, IEventFlagProvider37, IBox
     public abstract GTS5 GTS { get; }
     public abstract AdventureInfo5 AdventureInfo { get; }
     public abstract Record5 Records { get; }
+    public abstract HallFame5First HallOfFameFirst { get; }
     IEventFlag37 IEventFlagProvider37.EventWork => EventWork;
 
     protected override Memory<byte> GetFinalData()
@@ -191,6 +192,8 @@ public abstract class SAV5 : SaveFile, ISaveBlock5BW, IEventFlagProvider37, IBox
     /// <summary> Variable sized NARC download depending on the game (B/W vs B2/W2). </summary>
     public abstract int MusicalDownloadSize { get; }
     public const int HallOfFameSize = 0x155C;
+    private const int HallOfFameSlotSize = 0x1800;
+    private const int HallOfFameLengthInner = HallOfFameSize + 0x100 - (HallOfFameSize % 0x100); // 0x1600
     private const int Link3DSDataSize = 0x400;
 
     public Memory<byte> BattleVideoNative => Buffer.Slice(ExtBattleVideoNativeOffset, BattleVideo5.SIZE);
@@ -320,10 +323,89 @@ public abstract class SAV5 : SaveFile, ISaveBlock5BW, IEventFlagProvider37, IBox
         set => WriteUInt32LittleEndian(DexSkinFooter, value ? 1u : 0u);
     }
 
+    private bool TryGetExtSectionCount(int offset, int size, int lengthInner, out uint count)
+    {
+        count = 0;
+        var footer = Data.Slice(offset + lengthInner, ExtFooterLength);
+        var magic = ReadUInt32LittleEndian(footer[0x0C..]);
+        if (magic != 0x31053527)
+            return false;
+
+        var length = ReadInt32LittleEndian(footer[0x08..]);
+        if (length != lengthInner + ExtFooterLength)
+            return false;
+
+        var footerChk = ReadUInt16LittleEndian(footer[0x12..]);
+        if (footerChk != Checksums.CRC16_CCITT(footer[..4]))
+            return false;
+
+        var savedChk = (ushort)ReadUInt32LittleEndian(footer);
+        if (savedChk != Checksums.CRC16_CCITT(Data.Slice(offset, size)))
+            return false;
+
+        count = ReadUInt32LittleEndian(footer[0x04..]);
+        return true;
+    }
+
+    public HallOfFame5 GetHallOfFame()
+    {
+        if (!PlayerData.IsMagicHallOfFame)
+            return new HallOfFame5(new byte[HallOfFameSize], Language);
+
+        bool valid1 = TryGetExtSectionCount(ExtHallOfFame1Offset, HallOfFameSize, HallOfFameLengthInner, out uint count1);
+        bool valid2 = TryGetExtSectionCount(ExtHallOfFame2Offset, HallOfFameSize, HallOfFameLengthInner, out uint count2);
+
+        ReadOnlySpan<byte> active;
+        if (valid1 && valid2)
+        {
+            uint target = PlayerData.CountHallOfFame;
+            if (count2 == target && count1 != target)
+                active = HallOfFame2.Span;
+            else if (count1 == target && count2 != target)
+                active = HallOfFame1.Span;
+            else
+                active = count2 > count1 ? HallOfFame2.Span : HallOfFame1.Span;
+        }
+        else if (valid2)
+        {
+            active = HallOfFame2.Span;
+        }
+        else
+        {
+            active = HallOfFame1.Span;
+        }
+
+        return new HallOfFame5(active.ToArray(), Language);
+    }
+
     public void SetHallOfFame(ReadOnlySpan<byte> data, ushort count = 1)
     {
         WriteExtSection(data, ExtHallOfFame1Offset, HallOfFameSize, count);
+        WriteExtSection(data, ExtHallOfFame2Offset, HallOfFameSize, count);
         PlayerData.UpdateExtData(ExtDataSectionNote5.HallOfFame, count);
+        if (count != 0)
+            EventWork.UnlockHallOfFame();
+        State.Edited = true;
+    }
+
+    public void SetHallOfFame(HallOfFame5 hof)
+    {
+        if (hof.RecordCount == 0)
+        {
+            ClearHallOfFame();
+            return;
+        }
+        var current = PlayerData.CountHallOfFame;
+        ushort nextCount = current == 0 ? (ushort)1 : (ushort)Math.Clamp(current + 1, 1, ushort.MaxValue);
+        SetHallOfFame(hof.RawData, nextCount);
+    }
+
+    public void ClearHallOfFame()
+    {
+        Data.Slice(ExtHallOfFame1Offset, HallOfFameSlotSize).Clear();
+        Data.Slice(ExtHallOfFame2Offset, HallOfFameSlotSize).Clear();
+        PlayerData.UpdateExtData(ExtDataSectionNote5.HallOfFame, 0);
+        State.Edited = true;
     }
 
     public void SetLink1Data(ReadOnlySpan<byte> data) => SetData(data, ExtLink1Offset);

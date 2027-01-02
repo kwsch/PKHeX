@@ -44,6 +44,7 @@ public sealed class SAV5BW : SAV5
     public override WhiteBlack5BW Forest => Blocks.Forest;
     public override AdventureInfo5 AdventureInfo => Blocks.AdventureInfo;
     public override Record5 Records => Blocks.Records;
+    public override HallFame5First HallOfFameFirst => Blocks.HallOfFameFirst;
 
     protected override int ExtBattleVideoNativeOffset => 0x4A000;
     protected override int ExtBattleVideoDownload1Offset => 0x4C000; // 0x2000

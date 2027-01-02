@@ -39,8 +39,8 @@ public readonly ref struct HallFame6Entity
     public bool IsNicknamed { get => Nick == 1; set => Nick = value ? 1u : 0u; }
     public bool IsShiny { get => Shiny == 1; set => Shiny = value ? 1u : 0u; }
 
-    private Span<byte> NicknameTrash => Data.Slice(0x18, 24);
-    private Span<byte> OriginalTrainerTrash => Data.Slice(0x30, 24);
+    public Span<byte> NicknameTrash => Data.Slice(0x18, 24);
+    public Span<byte> OriginalTrainerTrash => Data.Slice(0x30, 24);
 
     // Don't mimic in-game behavior of not clearing strings. First entry should always have clean trash.
     private const StringConverterOption Option = StringConverterOption.ClearZero;
@@ -61,6 +61,17 @@ public readonly ref struct HallFame6Entity
     {
         get => StringConverter6.GetString(OriginalTrainerTrash);
         set => StringConverter6.SetString(OriginalTrainerTrash, value, 12, Language, Option);
+    }
+
+    public string GetShowdownText(in BattleTemplateExportSettings settings)
+    {
+        if (Species == 0)
+            return string.Empty;
+        ReadOnlySpan<ushort> moves = [Move1, Move2, Move3, Move4];
+        var nick = IsNicknamed ? Nickname : string.Empty;
+        var set = new ShowdownSet(EntityContext.Gen6, Species, Form, (byte)Level, (byte)Gender, IsShiny, moves, nick,
+            heldItem: HeldItem, localization: settings.Localization);
+        return set.GetText(settings);
     }
 }
 

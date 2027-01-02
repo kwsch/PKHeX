@@ -75,7 +75,7 @@ public sealed class SaveBlockAccessor5B2W2(SAV5B2W2 sav)
         new(0x23300, 0x0284, 0x23586, 0x25F7A), // 61 Answered Questions
         new(0x23600, 0x0010, 0x23612, 0x25F7C), // 62 Unity Tower
         new(0x23700, 0x00a8, 0x237AA, 0x25F7E), // 63 Battle Institute & PWT related data
-        new(0x23800, 0x016c, 0x2396E, 0x25F80), // 64 ???
+        new(0x23800, 0x016c, 0x2396E, 0x25F80), // 64 First Hall of Fame
         new(0x23A00, 0x0080, 0x23A82, 0x25F82), // 65 ???
         new(0x23B00, 0x00fc, 0x23BFE, 0x25F84), // 66 Hollow/Rival Block
         new(0x23C00, 0x16a8, 0x252AA, 0x25F86), // 67 Join Avenue Block
@@ -117,6 +117,7 @@ public sealed class SaveBlockAccessor5B2W2(SAV5B2W2 sav)
     public MedalList5 Medals { get; } = new(sav, Block(sav, 68));
     public KeySystem5 Keys { get; } = new(sav, Block(sav, 69));
     public FestaBlock5 Festa { get; } = new(sav, Block(sav, 70));
+    public HallFame5First HallOfFameFirst { get; } = new(sav, Block(sav, 64));
     EventWork5 ISaveBlock5BW.EventWork => EventWork;
     Encount5 ISaveBlock5BW.Encount => Encount;
     MyItem ISaveBlock5BW.Items => Items;

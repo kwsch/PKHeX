@@ -903,9 +903,7 @@ public partial class SAVEditor : UserControl, ISlotViewer<PictureBox>, ISaveFile
     {
         using var form = SAV switch
         {
-            SAV1 s1 => new SAV_HallOfFame1(s1),
-            SAV3 s3 => new SAV_HallOfFame3(s3),
-            SAV6 s6 => new SAV_HallOfFame(s6),
+            SAV1 or SAV2 or SAV3 or SAV4 or SAV5 or SAV6 => new SAV_HallOfFame(SAV, EditEnv.PKMEditor),
             SAV7 s7 => new SAV_HallOfFame7(s7),
             _ => (Form?)null,
         };
@@ -1332,7 +1330,7 @@ public partial class SAVEditor : UserControl, ISlotViewer<PictureBox>, ISaveFile
         B_OpenBoxLayout.Visible = sav is IBoxDetailName;
         B_MyWallpaper.Visible = sav is SAV3RSBox;
         B_OpenWondercards.Visible = sav is IMysteryGiftStorageProvider;
-        B_OpenHallofFame.Visible = sav is ISaveBlock6Main or SAV7 or SAV3 { IsMisconfiguredSize: false } or SAV1;
+        B_OpenHallofFame.Visible = sav is ISaveBlock6Main or SAV7 or SAV5 or SAV4 or SAV3 { IsMisconfiguredSize: false } or SAV2 or SAV1;
         B_OpenOPowers.Visible = sav is ISaveBlock6Main;
         B_OpenPokedex.Visible = sav.HasPokeDex;
         B_OpenBerryField.Visible = sav is SAV6XY; // OR/AS undocumented

@@ -18,6 +18,7 @@
 2403	*	Has Running Shoes
 0115	*	Trading Functionality Enabled (Pokecenter)
 2400	s	Defeated Ghetsis (First game clear)
+2427	s	Entered Hall of Fame (Defeated Champion Alder)
 0145	s	Received Cover/Plume Fossil from Backpacker (Relic Castle)
 0148	g	In-Game Trade Petilil (B)/Cottonee (W) (Nacrene City)
 0280	g	In-Game Trade Minccino for Basculin (Driftveil City)

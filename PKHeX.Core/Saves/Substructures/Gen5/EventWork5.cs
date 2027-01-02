@@ -15,6 +15,9 @@ public abstract class EventWork5(SAV5 sav, Memory<byte> raw) : SaveBlock<SAV5>(s
 
     public abstract int EventWorkCount { get; }
     public abstract int EventFlagCount { get; }
+
+    public const int FlagGameClear = 0x960; // 2400: First game clear (BW) / Entered Hall of Fame (B2W2)
+    public virtual void UnlockHallOfFame() => SetEventFlag(FlagGameClear, true);
 }
 
 public sealed class EventWork5BW(SAV5BW sav, Memory<byte> raw) : EventWork5(sav, raw)
@@ -34,6 +37,14 @@ public sealed class EventWork5BW(SAV5BW sav, Memory<byte> raw) : EventWork5(sav,
     private const int WorkRoamer = 192;
     public ushort GetWorkRoamer() => GetWork(WorkRoamer);
     public void SetWorkRoamer(ushort value) => SetWork(WorkRoamer, value);
+
+    public const int FlagHallOfFame = 0x97B; // 2427: Entered Hall of Fame (Defeated Champion Alder)
+
+    public override void UnlockHallOfFame()
+    {
+        base.UnlockHallOfFame();
+        SetEventFlag(FlagHallOfFame, true);
+    }
 }
 
 public sealed class EventWork5B2W2(SAV5B2W2 sav, Memory<byte> raw) : EventWork5(sav, raw)

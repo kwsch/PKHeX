@@ -67,6 +67,26 @@ public sealed class ShowdownSet : IBattleTemplate
     /// <param name="localization">Localization to parse the lines with.</param>
     public ShowdownSet(IEnumerable<string> lines, BattleTemplateLocalization? localization = null) => LoadLines(lines, localization ?? DefaultStrings);
 
+    internal ShowdownSet(
+        EntityContext context, ushort species, byte form, byte level, byte? gender, bool shiny,
+        ReadOnlySpan<ushort> moves, string nickname,
+        int heldItem = 0, int ability = -1, Nature nature = Nature.Random,
+        BattleTemplateLocalization? localization = null)
+    {
+        Context = context;
+        Species = species;
+        Form = form;
+        FormName = ShowdownParsing.GetStringFromForm(form, (localization ?? DefaultStrings).Strings, species, context);
+        Level = level;
+        Gender = gender;
+        Shiny = shiny;
+        Nickname = nickname;
+        HeldItem = heldItem;
+        Ability = ability;
+        Nature = nature;
+        moves[..Math.Min(moves.Length, Moves.Length)].CopyTo(Moves);
+    }
+
     private void LoadLines(SpanLineEnumerator lines, BattleTemplateLocalization localization)
     {
         ParseLines(lines, localization);

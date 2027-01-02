@@ -209,7 +209,7 @@ public sealed class SAV2 : SaveFile, ILangDeviantSave, IEventFlagArray, IEventWo
                     break;
                 default:
                     Data[0x2009..0x222F].CopyTo(Data[0x15C7..]);
-                    Data[0x222F..0x23D9].CopyTo(Data[0x3D69..]);
+                    Data[0x222F..0x23D9].CopyTo(Data[0x3D96..]);
                     Data[0x23D9..0x2856].CopyTo(Data[0x0C6B..]);
                     Data[0x2856..0x288A].CopyTo(Data[0x7E39..]);
                     Data[0x288A..0x2D69].CopyTo(Data[0x10E8..]);
@@ -815,6 +815,14 @@ public sealed class SAV2 : SaveFile, ILangDeviantSave, IEventFlagArray, IEventWo
     }
 
     public bool IsEnabledGSBallMobileEvent => Data[Japanese ? 0xA000 : 0x3E3C] == GS_BALL_AVAILABLE;
+
+    public HallOfFameReader2 HallOfFame => new(Buffer.Slice(Offsets.HallOfFame, HallOfFameReader2.GetSize(Japanese)), Language, Japanese, Korean);
+
+    public byte HallOfFameCount
+    {
+        get => Data[Offsets.HallOfFameCount];
+        set => Data[Offsets.HallOfFameCount] = value;
+    }
 }
 
 public enum GBMobileCableColor : byte
