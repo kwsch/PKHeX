@@ -112,7 +112,17 @@ public sealed class PCD(Memory<byte> raw)
 
     public override PK4 ConvertToPKM(ITrainerInfo tr, EncounterCriteria criteria)
     {
-        return Gift.ConvertToPKM(tr, criteria);
+        var pk = Gift.ConvertToPKM(tr, criteria);
+        if (this.GetDistributionWindow(pk.Version, pk.Language, out var window))
+        {
+            var date = window.GetGenerateDate();
+            if (pk.IsEgg)
+                pk.EggMetDate = date;
+            else
+                pk.MetDate = date;
+            pk.RefreshChecksum();
+        }
+        return pk;
     }
 
     public bool CanBeReceivedByVersion(GameVersion version) => Version == version;

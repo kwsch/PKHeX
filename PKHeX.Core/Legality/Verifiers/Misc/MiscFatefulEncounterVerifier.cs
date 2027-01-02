@@ -83,8 +83,8 @@ internal sealed class MiscFatefulEncounterVerifier : Verifier
         switch (g)
         {
             case PCD pcd when !pcd.CanBeReceivedByVersion(pk.Version) && pcd.Gift.PK.Version == 0:
-            case WC6 wc6 when !wc6.CanBeReceivedByVersion(pk.Version) && !pk.WasTradedEgg:
-            case WC7 wc7 when !wc7.CanBeReceivedByVersion(pk.Version) && !pk.WasTradedEgg:
+            case WC6 wc6 when !wc6.CanBeReceivedByVersion(pk.Version) && (!wc6.IsEgg || pk.IsEgg || !pk.WasTradedEgg):
+            case WC7 wc7 when !wc7.CanBeReceivedByVersion(pk.Version) && (!wc7.IsEgg || pk.IsEgg || !pk.WasTradedEgg):
             case WC8 wc8 when !wc8.CanBeReceivedByVersion(pk.Version):
             case WB8 wb8 when !wb8.CanBeReceivedByVersion(pk.Version, pk):
             case WA8 wa8 when !wa8.CanBeReceivedByVersion(pk.Version, pk):
@@ -93,10 +93,10 @@ internal sealed class MiscFatefulEncounterVerifier : Verifier
             case PGF pgf when pgf.RestrictLanguage != 0 && pk.Language != pgf.RestrictLanguage:
                 data.AddLine(GetInvalid(CheckIdentifier.Language, EncGiftLanguageNotDistributed_0, pgf.RestrictLanguage));
                 return;
-            case WC6 wc6 when wc6.RestrictLanguage != 0 && pk.Language != wc6.RestrictLanguage:
+            case WC6 wc6 when wc6.Language == 0 && wc6.RestrictLanguage != 0 && pk.Language != wc6.RestrictLanguage:
                 data.AddLine(GetInvalid(CheckIdentifier.Language, EncGiftLanguageNotDistributed_0, wc6.RestrictLanguage));
                 return;
-            case WC7 wc7 when wc7.RestrictLanguage != 0 && pk.Language != wc7.RestrictLanguage:
+            case WC7 wc7 when wc7.Language == 0 && wc7.RestrictLanguage != 0 && pk.Language != wc7.RestrictLanguage:
                 data.AddLine(GetInvalid(CheckIdentifier.Language, EncGiftLanguageNotDistributed_0, wc7.RestrictLanguage));
                 return;
         }
