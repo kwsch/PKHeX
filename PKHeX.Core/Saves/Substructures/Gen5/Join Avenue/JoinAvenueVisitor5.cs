@@ -318,10 +318,8 @@ public sealed class JoinAvenueVisitor5(Memory<byte> data) : IJoinAvenueEntity5
         var (version, type, level) = value.Value;
 
         var result = version % ShopVersionCount;
-        result *= ShopVersionCount;
-        result += ((ushort)type % ShopTypeCount);
-        result *= ShopTypeCount;
-        result += level % ShopMaxRank;
+        result = (result * ShopTypeCount) + ((ushort)type % ShopTypeCount);
+        result = (result * ShopMaxRank) + (level % ShopMaxRank);
         return (ushort)(result + 1); // 0 is "empty"
     }
 
