@@ -22,10 +22,12 @@ public partial class SAV_DLC5 : Form
     private const string MusicalShowFileName = "Musical Show";
     private const string BattleVideoFileName = "Generation 5 Battle Video";
     private const string PokeStarMovieFileName = "Pokestar Studio Movie";
+    private const string MysteryGiftBackupFileName = "Mystery Gift Backup";
     private const string MemoryLinkFileName = "Memory Link";
     private const string PokeDexFileName = "Pokédex Skin";
     private const string BattleTestFileName = "Battle Test";
 
+    private const string MysteryGiftBackupExtension = "mg5";
     private const string MemoryLinkExtension = "ml5";
 
     public SAV_DLC5(SAV5 sav)
@@ -54,6 +56,7 @@ public partial class SAV_DLC5 : Form
         {
             TC_Tabs.Controls.Remove(Tab_PWT);
             TC_Tabs.Controls.Remove(Tab_Pokestar);
+            TC_Tabs.Controls.Remove(Tab_MemoryLinkB2W2);
         }
         else
         {
@@ -458,22 +461,38 @@ public partial class SAV_DLC5 : Form
 
     private void B_Memory1Import_Click(object sender, EventArgs e)
     {
-        if (!ImportFile(MemoryLinkExtension, MemoryLinkFileName, SAV.Link1Data.Length, out var data))
+        if (!ImportFile(MysteryGiftBackupExtension, MysteryGiftBackupFileName, SAV.MysteryGiftBackup1Data.Length, out var data))
             return;
-        SAV.SetLink1Data(data);
+        SAV.SetMysteryGiftBackup1Data(data);
     }
 
     private void B_Memory2Import_Click(object sender, EventArgs e)
     {
-        if (!ImportFile(MemoryLinkExtension, MemoryLinkFileName, SAV.Link2Data.Length, out var data))
+        if (!ImportFile(MysteryGiftBackupExtension, MysteryGiftBackupFileName, SAV.MysteryGiftBackup2Data.Length, out var data))
             return;
-        SAV.SetLink2Data(data);
+        SAV.SetMysteryGiftBackup2Data(data);
     }
 
     private void B_Memory1Export_Click(object sender, EventArgs e)
-        => ExportFile(MemoryLinkExtension, MemoryLinkFileName, SAV.Link1Data.Span);
+        => ExportFile(MysteryGiftBackupExtension, MysteryGiftBackupFileName, SAV.MysteryGiftBackup1Data.Span);
     private void B_Memory2Export_Click(object sender, EventArgs e)
-        => ExportFile(MemoryLinkExtension, MemoryLinkFileName, SAV.Link2Data.Span);
+        => ExportFile(MysteryGiftBackupExtension, MysteryGiftBackupFileName, SAV.MysteryGiftBackup2Data.Span);
+
+    private void B_MemoryLinkImport_Click(object sender, EventArgs e)
+    {
+        if (SAV is not SAV5B2W2 b2w2)
+            return;
+        if (!ImportFile(MemoryLinkExtension, MemoryLinkFileName, b2w2.MemoryLinkData.Length, out var data))
+            return;
+        b2w2.SetMemoryLinkData(data);
+    }
+
+    private void B_MemoryLinkExport_Click(object sender, EventArgs e)
+    {
+        if (SAV is not SAV5B2W2 b2w2)
+            return;
+        ExportFile(MemoryLinkExtension, MemoryLinkFileName, b2w2.MemoryLinkData.Span);
+    }
     private void B_PokeDexSkinSave_Click(object sender, EventArgs e)
         => ExportFile(PokeDexSkin5.Extension, PokeDexFileName, SAV.PokedexSkinData.Span);
     private void B_BattleTestExport_Click(object sender, EventArgs e)
